@@ -29,6 +29,12 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --zone1: #e94560; --zone2: #ff6348; --zone3: #ffa502; --zone4: #1e90ff;
+  /* 走势表格比例：桌面端放大到填满内容区，手机端由 mobile.css 压回小尺寸 */
+  --cell: 24px;      /* 单元格宽 */
+  --cell-h: 24px;    /* 单元格高 */
+  --ball: 20px;      /* 号码球直径 */
+  --cell-font: 10px; /* 单元格字号 */
+  --stat-h: 60px;    /* 底部统计柱区高度 */
 }
 body {
   font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
@@ -220,7 +226,7 @@ body {
 .dist-zone-col:last-child { border-right: none; }
 .dist-table {
   border-collapse: collapse;
-  font-size: 10px;
+  font-size: var(--cell-font);
   border: 1px solid #d0d0d0;
 }
 .dist-table th {
@@ -228,9 +234,9 @@ body {
   padding: 2px 1px;
   text-align: center;
   font-weight: 600;
-  font-size: 9px;
+  font-size: calc(var(--cell-font) - 1px);
   white-space: nowrap;
-  min-width: 16px;
+  min-width: var(--cell);
   border: 1px solid #d0d0d0;
   color: #333;
 }
@@ -238,19 +244,19 @@ body {
   padding: 0;
   text-align: center;
   border: 1px solid #d0d0d0;
-  height: 18px;
-  width: 16px;
-  min-width: 16px;
+  height: var(--cell-h);
+  width: var(--cell);
+  min-width: var(--cell);
   position: relative;
 }
 .dist-ball {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: var(--ball);
+  height: var(--ball);
   border-radius: 50%;
-  font-size: 8px;
+  font-size: calc(var(--cell-font) - 1px);
   font-weight: 700;
   color: #fff;
   background: #e53935;
@@ -261,7 +267,7 @@ body {
   box-shadow: 0 1px 3px rgba(30,136,229,.35);
 }
 .dist-miss {
-  font-size: 8px;
+  font-size: var(--cell-font);
   color: #1565c0;
   font-weight: 600;
 }
@@ -271,17 +277,17 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: var(--ball);
+  height: var(--ball);
   border-radius: 50%;
-  font-size: 8px;
+  font-size: calc(var(--cell-font) - 1px);
   font-weight: 700;
   color: #fff;
   background: #2196f3;
   box-shadow: 0 1px 3px rgba(33,150,243,.35);
 }
 .dist-stat-num {
-  font-size: 8px;
+  font-size: var(--cell-font);
   color: #999;
   font-weight: 600;
 }
@@ -303,19 +309,19 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  height: 55px;
-  min-width: 16px;
+  height: var(--stat-h);
+  min-width: var(--cell);
   border: 1px solid #d0d0d0;
 }
 .zone-stat-count {
-  font-size: 9px;
+  font-size: var(--cell-font);
   font-weight: 700;
   color: #333;
   margin-bottom: 2px;
   line-height: 1;
 }
 .zone-stat-bar {
-  width: 10px;
+  width: 12px;
   min-height: 2px;
   background: linear-gradient(to top, #43a047, #66bb6a);
   border-radius: 2px 2px 0 0;
@@ -323,11 +329,11 @@ body {
   box-shadow: 0 -1px 4px rgba(67,160,71,.3);
 }
 .dist-footer-label {
-  height: 55px;
+  height: calc(var(--stat-h) + 9px);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: var(--cell-font);
   font-weight: 600;
   color: #333;
   background: linear-gradient(to top, #e8f5e9, #f1f8e9);
@@ -336,7 +342,7 @@ body {
   flex-shrink: 0;
 }
 .dist-footer-placeholder {
-  height: 55px;
+  height: calc(var(--stat-h) + 9px);
   background: linear-gradient(to top, #e8f5e9, #f1f8e9);
   border-top: 1px solid #d0d0d0;
   flex-shrink: 0;
@@ -768,7 +774,7 @@ body {
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e94560'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="mobile.css">
 </head>
-<body class="page-ssq">
+<body class="page-ssq page-pick">
 
 <div class="top-bar">
   <div>
@@ -851,11 +857,12 @@ body {
         <button class="btn btn-blue btn-dl-pick" onclick="downloadPick()">下载TXT</button>
       </div>
 
+      <!-- 验算结果放在选号结果前面：默认只露一行盈亏，点开才看逐注明细 -->
+      <div id="verifyBox"></div>
+      <div id="pickSummary"></div>
       <div class="pick-result" id="pickResult">
         <div class="pick-empty">设定区比后点「生成号码」，红球按三区分配，蓝球从 01-16 中抽取（不分区）</div>
       </div>
-      <div id="pickSummary"></div>
-      <div id="verifyBox"></div>
     </div>
   </div><!-- /panelPick -->
 </div>
@@ -1062,13 +1069,13 @@ function buildDistribution() {
   var periodTbody = '';
   dataSlice.forEach(function(d, i) {
     periodTbody += '<tr>' +
-      '<td style="color:#999;font-size:8px;">' + (i + 1) + '</td>' +
-      '<td style="font-family:Consolas,monospace;font-size:8px;color:#333;">' + d.period.slice(-4) + '</td>' +
+      '<td style="color:#999;font-size:10px;">' + (i + 1) + '</td>' +
+      '<td style="font-family:Consolas,monospace;font-size:10px;color:#333;">' + d.period.slice(-4) + '</td>' +
     '</tr>';
   });
   periodDiv.innerHTML =
     '<table class="dist-table">' +
-      '<thead><tr><th style="width:16px;">序</th><th style="width:42px;">期号</th></tr><tr><th colspan="2" style="height:18px;"></th></tr></thead>' +
+      '<thead><tr><th style="width:20px;">序</th><th style="width:50px;">期号</th></tr><tr><th colspan="2" style="height:var(--cell-h);"></th></tr></thead>' +
       '<tbody>' + periodTbody + '</tbody>' +
     '</table>' +
     '<div class="dist-footer-label">出现次数</div>';
@@ -1138,7 +1145,7 @@ function buildDistribution() {
     var zoneMaxCount = Math.max.apply(null, nums.map(function(n) { return redCounts[n]; }));
     var statHtml = nums.map(function(n) {
       var count = redCounts[n];
-      var barHeight = zoneMaxCount > 0 ? Math.max(2, Math.round((count / zoneMaxCount) * 35)) : 0;
+      var barHeight = zoneMaxCount > 0 ? Math.max(2, Math.round((count / zoneMaxCount) * 45)) : 0;
       return '<div class="zone-stat-cell">' +
         '<div class="zone-stat-count">' + count + '</div>' +
         '<div class="zone-stat-bar" style="height:' + barHeight + 'px;"></div>' +
@@ -1181,7 +1188,7 @@ function buildDistribution() {
   var blueMaxCount = Math.max.apply(null, blueNums.map(function(n) { return blueCounts[n]; }));
   var blueStatHtml = blueNums.map(function(n) {
     var count = blueCounts[n];
-    var barHeight = blueMaxCount > 0 ? Math.max(2, Math.round((count / blueMaxCount) * 35)) : 0;
+    var barHeight = blueMaxCount > 0 ? Math.max(2, Math.round((count / blueMaxCount) * 45)) : 0;
     return '<div class="zone-stat-cell">' +
       '<div class="zone-stat-count">' + count + '</div>' +
       '<div class="zone-stat-bar" style="height:' + barHeight + 'px;background:linear-gradient(to top,#1e88e5,#42a5f5);box-shadow:0 -1px 4px rgba(30,136,229,.3);"></div>' +
@@ -1790,7 +1797,7 @@ function verifyPick() {
   var levelNames = ['一', '二', '三', '四', '五', '六'];
 
   var html =
-    '<details class="verify-box" open>' +
+    '<details class="verify-box">' +
       '<summary>' +
         '<span class="v-title">近 ' + periods + ' 期验算</span>' +
         '<span class="v-inline">投入 ' + cost + ' · 中奖 ' + totalPrize.toFixed(0) +

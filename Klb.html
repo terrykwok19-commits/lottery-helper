@@ -1722,9 +1722,10 @@ body {
         <button class="btn-generate" onclick="importPickToSim()" style="padding:8px 18px;font-size:13px;background:linear-gradient(135deg,#2ed573,#1e90ff);">导入选号单</button>
         <button class="btn-clear" onclick="clearPickResults()">清除结果</button>
       </div>
+      <!-- 验算结果放在选号结果前面：默认只露一行盈亏，点开才看逐注明细 -->
+      <div id="pickVerifyResult" style="margin-top:12px;"></div>
       <h3 style="display:flex;align-items:center;justify-content:space-between;">选号结果 <span style="font-size:12px;color:var(--fg-secondary);font-weight:normal;" id="pickResultCount"></span></h3>
       <div id="pickResultGroups"></div>
-      <div id="pickVerifyResult" style="margin-top:15px;"></div>
     </div>
   </div>
 
@@ -2412,7 +2413,7 @@ function moneyText(v) {
 
 // 统一的折叠验算面板：标题行直接给投入/中奖/盈亏/中奖注数，明细收在下面
 function buildVerifyBox(title, cost, prize, profit, winLabel, drawText, bodyHtml) {
-  return '<details class="verify-box" open>' +
+  return '<details class="verify-box">' +
     '<summary>' +
       '<span class="v-title">' + title + '</span>' +
       '<span class="v-inline">投入 ' + moneyText(cost) + ' · 中奖 ' + moneyText(prize) +
@@ -2567,7 +2568,7 @@ function verifyPickResults() {
   const money = moneyText;
 
   const html =
-    '<details class="verify-box" open>' +
+    '<details class="verify-box">' +
       '<summary>' +
         '<span class="v-title">' + draw.period + ' 期验算</span>' +
         '<span class="v-inline">投入 ' + totalCost + ' · 中奖 ' + money(totalPrize) +

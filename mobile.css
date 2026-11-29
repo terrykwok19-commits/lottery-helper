@@ -106,6 +106,14 @@ button, .tab-btn, .ball, .chip, a, select, .mini-ball {
 
   /* ==================== 宽表（走势 / 分布） ====================
      手机上不再内部上下滚动，交给整页滚动；期号列吸在左边 */
+  /* 桌面端为了看清把单元格放大到 24px，手机上压回紧凑尺寸（双色球 / 大乐透） */
+  body.page-ssq, body.page-dlt {
+    --cell: 17px;
+    --cell-h: 19px;
+    --ball: 14px;
+    --cell-font: 9px;
+    --stat-h: 52px;
+  }
   .dist-container,
   .trend-main,
   .tail-scroll {
@@ -160,81 +168,81 @@ button, .tab-btn, .ball, .chip, a, select, .mini-ball {
 }
 
 /* ============================================================
-   双色球（Ssq.html）
+   双色球（Ssq.html）· 大乐透（Dlt.html）—— 选号面板共用 page-pick
    ============================================================ */
 @media (max-width: 768px) {
 
   /* 双色球只有两个标签，做成等宽分段控件更整齐 */
-  body.page-ssq .tabs {
+  body.page-pick .tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     overflow: visible;
   }
-  body.page-ssq .tab-btn { width: 100%; text-align: center; padding: 11px 8px; font-size: 14px; }
+  body.page-pick .tab-btn { width: 100%; text-align: center; padding: 11px 8px; font-size: 14px; }
 
-  body.page-ssq .pick-head { margin-bottom: 8px; gap: 2px; }
-  body.page-ssq .pick-head h3 { font-size: 15px; }
-  body.page-ssq .pick-head #pickStatus { font-size: 11px; line-height: 1.4; }
+  body.page-pick .pick-head { margin-bottom: 8px; gap: 2px; }
+  body.page-pick .pick-head h3 { font-size: 15px; }
+  body.page-pick .pick-head #pickStatus { font-size: 11px; line-height: 1.4; }
 
   /* 副标题在手机上太占地方 */
-  body.page-ssq .pick-sub { display: none; }
+  body.page-pick .pick-sub { display: none; }
 
   /* ---------- 区比工具条 ---------- */
-  body.page-ssq .ratio-row { padding: 8px 10px; gap: 6px; margin-bottom: 10px; font-size: 12px; }
-  body.page-ssq .ratio-row > span:first-child { flex: 0 0 auto; }
-  body.page-ssq .ratio-input { width: 66px; min-height: 36px; padding: 4px 6px; }
-  body.page-ssq .chip { min-height: 34px; padding: 7px 12px; font-size: 12px; }
-  body.page-ssq .ratio-tip { display: none; }
+  body.page-pick .ratio-row { padding: 8px 10px; gap: 6px; margin-bottom: 10px; font-size: 12px; }
+  body.page-pick .ratio-row > span:first-child { flex: 0 0 auto; }
+  body.page-pick .ratio-input { width: 66px; min-height: 36px; padding: 4px 6px; }
+  body.page-pick .chip { min-height: 34px; padding: 7px 12px; font-size: 12px; }
+  body.page-pick .ratio-tip { display: none; }
 
   /* ---------- 分区卡片：标题 + 加减号同一行，球铺满 ---------- */
-  body.page-ssq .zone-grid { grid-template-columns: 1fr; gap: 9px; margin-bottom: 12px; }
-  body.page-ssq .zone-card {
+  body.page-pick .zone-grid { grid-template-columns: 1fr; gap: 9px; margin-bottom: 12px; }
+  body.page-pick .zone-card {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
     gap: 6px 8px;
     padding: 9px 11px;
   }
-  body.page-ssq .zone-card h4 { grid-column: 1; margin: 0; font-size: 13px; }
-  body.page-ssq .zone-count-ctrl { grid-column: 2; margin: 0; gap: 6px; }
-  body.page-ssq .zone-count-ctrl button { width: 34px; height: 34px; font-size: 18px; }
-  body.page-ssq .zone-count-ctrl .count-display { font-size: 17px; min-width: 20px; }
-  body.page-ssq .zone-balls {
+  body.page-pick .zone-card h4 { grid-column: 1; margin: 0; font-size: 13px; }
+  body.page-pick .zone-count-ctrl { grid-column: 2; margin: 0; gap: 6px; }
+  body.page-pick .zone-count-ctrl button { width: 34px; height: 34px; font-size: 18px; }
+  body.page-pick .zone-count-ctrl .count-display { font-size: 17px; min-width: 20px; }
+  body.page-pick .zone-balls {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
     gap: 6px;
   }
-  body.page-ssq .ball {
+  body.page-pick .ball {
     width: 100%;
     height: auto;
     aspect-ratio: 1 / 1;
     font-size: 13px;
   }
-  body.page-ssq .ball.fixed::after {
+  body.page-pick .ball.fixed::after {
     top: -5px; right: -4px;
     font-size: 8px;
     padding: 1px 2px;
   }
-  body.page-ssq .zone-hint {
+  body.page-pick .zone-hint {
     grid-column: 1 / -1;
     margin-top: 0;
     padding-top: 6px;
     gap: 8px;
     font-size: 10px;
   }
-  body.page-ssq .blue-tip { grid-column: 1 / -1; font-size: 11px !important; margin: 2px 0 4px !important; line-height: 1.5; }
+  body.page-pick .blue-tip { grid-column: 1 / -1; font-size: 11px !important; margin: 2px 0 4px !important; line-height: 1.5; }
 
   /* ---------- 生成操作区：主按钮独占一行 ---------- */
-  body.page-ssq .pick-actions {
+  body.page-pick .pick-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-bottom: 10px;
   }
-  body.page-ssq .pick-actions select { order: 1; grid-column: 1 / -1; width: 100%; }
-  body.page-ssq .pick-count-wrap {
+  body.page-pick .pick-actions select { order: 1; grid-column: 1 / -1; width: 100%; }
+  body.page-pick .pick-count-wrap {
     order: 2;
     grid-column: 1;
     display: flex;
@@ -243,31 +251,31 @@ button, .tab-btn, .ball, .chip, a, select, .mini-ball {
     font-size: 13px;
     color: var(--fg-secondary);
   }
-  body.page-ssq .pick-count-wrap input { width: 76px; min-height: 44px; text-align: center; }
-  body.page-ssq .pick-actions .btn { min-height: 44px; font-size: 14px; padding: 10px 12px; }
-  body.page-ssq .btn-clear-pick { order: 3; }
-  body.page-ssq .pick-actions .btn-primary {
+  body.page-pick .pick-count-wrap input { width: 76px; min-height: 44px; text-align: center; }
+  body.page-pick .pick-actions .btn { min-height: 44px; font-size: 14px; padding: 10px 12px; }
+  body.page-pick .btn-clear-pick { order: 3; }
+  body.page-pick .pick-actions .btn-primary {
     order: 4;
     grid-column: 1 / -1;
     min-height: 52px;
     font-size: 16px;
     letter-spacing: 2px;
   }
-  body.page-ssq .pick-actions .btn-gold { order: 5; }
-  body.page-ssq .btn-verify-pick { order: 6; }
-  body.page-ssq .btn-copy-all { order: 7; min-height: 40px !important; font-size: 13px !important; }
-  body.page-ssq .btn-dl-pick { order: 8; min-height: 40px !important; font-size: 13px !important; }
+  body.page-pick .pick-actions .btn-gold { order: 5; }
+  body.page-pick .btn-verify-pick { order: 6; }
+  body.page-pick .btn-copy-all { order: 7; min-height: 40px !important; font-size: 13px !important; }
+  body.page-pick .btn-dl-pick { order: 8; min-height: 40px !important; font-size: 13px !important; }
 
   /* ---------- 结果列表 ---------- */
-  body.page-ssq .pick-result { margin-top: 4px; }
-  body.page-ssq .pick-row { padding: 8px 9px; gap: 5px; border-radius: 8px; }
-  body.page-ssq .pick-row .idx { font-size: 11px; min-width: 16px; }
-  body.page-ssq .bet-text { font-size: 14px; }
-  body.page-ssq .pick-row .ratio,
-  body.page-ssq .pick-row .hit { font-size: 11px; }
-  body.page-ssq .mini-ball { width: 26px; height: 26px; font-size: 11px; }
+  body.page-pick .pick-result { margin-top: 4px; }
+  body.page-pick .pick-row { padding: 8px 9px; gap: 5px; border-radius: 8px; }
+  body.page-pick .pick-row .idx { font-size: 11px; min-width: 16px; }
+  body.page-pick .bet-text { font-size: 14px; }
+  body.page-pick .pick-row .ratio,
+  body.page-pick .pick-row .hit { font-size: 11px; }
+  body.page-pick .mini-ball { width: 26px; height: 26px; font-size: 11px; }
   /* 手机上号码一行、区比命中一行，复制删除靠右竖排一行 */
-  body.page-ssq .pick-row {
+  body.page-pick .pick-row {
     grid-template-columns: 18px 1fr auto;
     grid-template-areas:
       "idx bet ops"
@@ -275,26 +283,26 @@ button, .tab-btn, .ball, .chip, a, select, .mini-ball {
     align-items: center;
     gap: 3px 8px;
   }
-  body.page-ssq .pick-row .idx { grid-area: idx; align-self: start; padding-top: 3px; }
-  body.page-ssq .pick-row .bet-text { grid-area: bet; }
-  body.page-ssq .pick-row .meta { grid-area: meta; gap: 8px; }
-  body.page-ssq .pick-row .ops { grid-area: ops; margin-left: 0; }
+  body.page-pick .pick-row .idx { grid-area: idx; align-self: start; padding-top: 3px; }
+  body.page-pick .pick-row .bet-text { grid-area: bet; }
+  body.page-pick .pick-row .meta { grid-area: meta; gap: 8px; }
+  body.page-pick .pick-row .ops { grid-area: ops; margin-left: 0; }
   /* 验算面板：摘要分两行，收起提示在手机上没必要 */
-  body.page-ssq .verify-box > summary { gap: 4px; padding: 10px 11px; }
-  body.page-ssq .verify-box .v-inline { flex: 1 1 100%; font-size: 12.5px; }
-  body.page-ssq .verify-box .v-hint { display: none; }
-  body.page-ssq .v-stats { grid-template-columns: repeat(3, 1fr); gap: 2px 8px; }
-  body.page-ssq .v-body { padding: 9px 11px 11px; }
-  body.page-ssq .v-row { gap: 4px 8px; }
-  body.page-ssq .v-hits { padding-left: 18px; }
-  body.page-ssq .pick-row .ops { margin-left: auto; }
-  body.page-ssq .pick-row .ops .btn-sm { min-height: 34px; padding: 5px 14px; font-size: 12px; }
-  body.page-ssq .pick-summary { font-size: 12px; padding: 10px; line-height: 1.8; }
+  body.page-pick .verify-box > summary { gap: 4px; padding: 10px 11px; }
+  body.page-pick .verify-box .v-inline { flex: 1 1 100%; font-size: 12.5px; }
+  body.page-pick .verify-box .v-hint { display: none; }
+  body.page-pick .v-stats { grid-template-columns: repeat(3, 1fr); gap: 2px 8px; }
+  body.page-pick .v-body { padding: 9px 11px 11px; }
+  body.page-pick .v-row { gap: 4px 8px; }
+  body.page-pick .v-hits { padding-left: 18px; }
+  body.page-pick .pick-row .ops { margin-left: auto; }
+  body.page-pick .pick-row .ops .btn-sm { min-height: 34px; padding: 5px 14px; font-size: 12px; }
+  body.page-pick .pick-summary { font-size: 12px; padding: 10px; line-height: 1.8; }
 }
 
 @media (max-width: 430px) {
-  body.page-ssq .zone-balls { grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 5px; }
-  body.page-ssq .mini-ball { width: 24px; height: 24px; font-size: 10px; }
+  body.page-pick .zone-balls { grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 5px; }
+  body.page-pick .mini-ball { width: 24px; height: 24px; font-size: 10px; }
 }
 
 /* ============================================================

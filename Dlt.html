@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1a1a2e">
-<title>大乐透开奖分布图</title>
+<title>大乐透走势与选号</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -29,6 +29,12 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --zone1: #e94560; --zone2: #ff6348; --zone3: #ffa502; --zone4: #1e90ff;
+  /* 走势表格比例：桌面端放大到填满内容区，手机端由 mobile.css 压回小尺寸 */
+  --cell: 24px;      /* 单元格宽 */
+  --cell-h: 24px;    /* 单元格高 */
+  --ball: 20px;      /* 号码球直径 */
+  --cell-font: 10px; /* 单元格字号 */
+  --stat-h: 60px;    /* 底部统计柱区高度 */
 }
 body {
   font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
@@ -187,7 +193,7 @@ body {
   100% { transform: scale(1) rotate(0); opacity: 1; }
 }
 
-.dist-container { overflow-x: auto; max-height: 70vh; overflow-y: auto; }
+.dist-container { overflow-x: auto; max-height: 76vh; overflow-y: auto; }
 .dist-main {
   display: flex;
   gap: 0;
@@ -220,7 +226,7 @@ body {
 .dist-zone-col:last-child { border-right: none; }
 .dist-table {
   border-collapse: collapse;
-  font-size: 10px;
+  font-size: var(--cell-font);
   border: 1px solid #d0d0d0;
 }
 .dist-table th {
@@ -228,9 +234,9 @@ body {
   padding: 2px 1px;
   text-align: center;
   font-weight: 600;
-  font-size: 9px;
+  font-size: calc(var(--cell-font) - 1px);
   white-space: nowrap;
-  min-width: 16px;
+  min-width: var(--cell);
   border: 1px solid #d0d0d0;
   color: #333;
 }
@@ -238,19 +244,19 @@ body {
   padding: 0;
   text-align: center;
   border: 1px solid #d0d0d0;
-  height: 18px;
-  width: 16px;
-  min-width: 16px;
+  height: var(--cell-h);
+  width: var(--cell);
+  min-width: var(--cell);
   position: relative;
 }
 .dist-ball {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: var(--ball);
+  height: var(--ball);
   border-radius: 50%;
-  font-size: 8px;
+  font-size: calc(var(--cell-font) - 1px);
   font-weight: 700;
   color: #fff;
   background: #e53935;
@@ -261,7 +267,7 @@ body {
   box-shadow: 0 1px 3px rgba(30,136,229,.35);
 }
 .dist-miss {
-  font-size: 8px;
+  font-size: var(--cell-font);
   color: #1565c0;
   font-weight: 600;
 }
@@ -271,17 +277,17 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: var(--ball);
+  height: var(--ball);
   border-radius: 50%;
-  font-size: 8px;
+  font-size: calc(var(--cell-font) - 1px);
   font-weight: 700;
   color: #fff;
   background: #2196f3;
   box-shadow: 0 1px 3px rgba(33,150,243,.35);
 }
 .dist-stat-num {
-  font-size: 8px;
+  font-size: var(--cell-font);
   color: #999;
   font-weight: 600;
 }
@@ -303,19 +309,19 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  height: 55px;
-  min-width: 16px;
+  height: var(--stat-h);
+  min-width: var(--cell);
   border: 1px solid #d0d0d0;
 }
 .zone-stat-count {
-  font-size: 9px;
+  font-size: var(--cell-font);
   font-weight: 700;
   color: #333;
   margin-bottom: 2px;
   line-height: 1;
 }
 .zone-stat-bar {
-  width: 10px;
+  width: 12px;
   min-height: 2px;
   background: linear-gradient(to top, #43a047, #66bb6a);
   border-radius: 2px 2px 0 0;
@@ -323,11 +329,11 @@ body {
   box-shadow: 0 -1px 4px rgba(67,160,71,.3);
 }
 .dist-footer-label {
-  height: 55px;
+  height: calc(var(--stat-h) + 9px);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: var(--cell-font);
   font-weight: 600;
   color: #333;
   background: linear-gradient(to top, #e8f5e9, #f1f8e9);
@@ -336,80 +342,564 @@ body {
   flex-shrink: 0;
 }
 .dist-footer-placeholder {
-  height: 55px;
+  height: calc(var(--stat-h) + 9px);
   background: linear-gradient(to top, #e8f5e9, #f1f8e9);
   border-top: 1px solid #d0d0d0;
   flex-shrink: 0;
 }
+
+/* ============ 页内标签 ============ */
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.tab-btn {
+  border: none;
+  padding: 9px 20px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--fg-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all .2s;
+  font-family: inherit;
+}
+.tab-btn:hover { color: var(--fg-primary); transform: translateY(-1px); }
+.tab-btn.active {
+  background: linear-gradient(135deg, #1e90ff, #0d47a1);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(30,144,255,.35);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ============ 选号面板 ============ */
+.pick-card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  padding: 18px 18px 10px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 18px;
+}
+.pick-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.pick-head h3 {
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pick-head h3::before {
+  content: '';
+  width: 4px; height: 16px;
+  border-radius: 2px;
+  background: #1e90ff;
+}
+.pick-sub { font-size: 12px; color: var(--fg-secondary); font-weight: 400; }
+
+.ratio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: var(--bg-dark);
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--fg-secondary);
+}
+.ratio-input {
+  width: 76px;
+  padding: 6px 8px;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 1px;
+  outline: none;
+  color: var(--fg-primary);
+  background: #fff;
+}
+.ratio-input:focus { border-color: var(--accent); }
+.chip {
+  border: 1px solid #e0e0e6;
+  background: #fff;
+  color: var(--fg-secondary);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+}
+.chip:hover { border-color: var(--gold); color: var(--gold); }
+.chip.active {
+  background: linear-gradient(135deg, var(--gold), #e6940a);
+  border-color: var(--gold);
+  color: #fff;
+}
+
+.zone-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.zone-card {
+  background: #fff;
+  border-radius: var(--radius-md);
+  padding: 14px;
+  border-left: 4px solid var(--zcolor, var(--accent));
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .2s, transform .2s;
+}
+.zone-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.zone-card h4 {
+  font-size: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.zone-card h4 .range { color: var(--fg-secondary); font-size: 12px; font-weight: 400; }
+.zone-count-ctrl { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.zone-count-ctrl button {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: none;
+  background: var(--bg-light);
+  color: var(--fg-primary);
+  font-size: 16px;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+}
+.zone-count-ctrl button:hover { background: var(--accent); color: #fff; }
+.zone-count-ctrl .count-display {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 26px;
+  text-align: center;
+  color: var(--gold);
+}
+.zone-balls { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.ball {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .18s;
+  background: var(--bg-dark);
+  color: var(--fg-secondary);
+  border: 2px solid transparent;
+  box-shadow: inset 0 -2px 4px rgba(0,0,0,.06);
+  position: relative;
+  user-select: none;
+}
+.ball:hover { border-color: var(--zcolor, var(--accent)); color: var(--fg-primary); transform: scale(1.08); }
+.ball.selected {
+  background: var(--zcolor, var(--accent));
+  color: #fff;
+  transform: scale(1.08);
+  box-shadow: 0 3px 10px rgba(233,69,96,.3);
+}
+.ball.ball-blue.selected {
+  background: linear-gradient(135deg, #4488ff, #2255dd);
+  box-shadow: 0 3px 10px rgba(34,85,221,.35);
+}
+.ball.fixed {
+  background: linear-gradient(135deg, var(--gold), #e6940a);
+  color: #fff;
+  transform: scale(1.1);
+  box-shadow: 0 0 10px rgba(240,165,0,.45);
+}
+.ball.fixed::after {
+  content: '胆';
+  position: absolute;
+  top: -7px; right: -7px;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 3px;
+  border-radius: 4px;
+  background: var(--gold);
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.zone-hint {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #ececf2;
+  font-size: 11px;
+  color: #9a9aae;
+}
+.zone-hint span:first-child { color: #e05a6a; }
+
+.ratio-tip { margin-left: auto; font-size: 12px; color: var(--fg-secondary); }
+.pick-count-wrap { display: flex; align-items: center; gap: 8px; }
+.pick-count-wrap span { font-size: 13px; color: var(--fg-secondary); }
+
+.pick-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.pick-actions select,
+.pick-actions input {
+  padding: 8px 10px;
+  border: 1px solid #dcdfe6;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--fg-primary);
+  background: #fff;
+  outline: none;
+}
+.pick-actions input { width: 64px; text-align: center; }
+.pick-actions select:focus, .pick-actions input:focus { border-color: var(--accent); }
+.btn {
+  border: none;
+  padding: 9px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: inherit;
+  box-shadow: var(--shadow-sm);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn-primary { background: linear-gradient(135deg, #1e90ff, #0d47a1); color: #fff; }
+.btn-blue { background: linear-gradient(135deg, #1e90ff, #0d47a1); color: #fff; }
+.btn-gold { background: linear-gradient(135deg, var(--gold), #e6940a); color: #fff; }
+.btn-plain { background: var(--bg-light); color: var(--fg-primary); }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+
+.pick-result { margin-top: 6px; }
+.pick-empty {
+  text-align: center;
+  color: var(--fg-secondary);
+  font-size: 13px;
+  padding: 24px 0;
+}
+.pick-row {
+  display: grid;
+  grid-template-columns: 22px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--bg-dark);
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.pick-row .meta { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.pick-row .idx { color: #aaa; font-size: 12px; min-width: 22px; }
+/* 号码直接用纯文本 + 逗号，方便看和复制 */
+.bet-text {
+  font-family: Consolas, "SF Mono", Menlo, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  color: #333;
+  white-space: nowrap;
+}
+.bet-text .sep { color: #1e88e5; margin: 0 3px; font-weight: 600; }
+.bet-text .blue { color: #1565c0; }
+.pick-row .ratio { color: var(--fg-secondary); font-size: 12px; }
+.pick-row .hit { color: var(--gold); font-weight: 700; font-size: 12px; }
+.pick-row .ops { margin-left: auto; display: flex; gap: 6px; }
+.pick-summary {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e3f2fd, #f1f8ff);
+  border: 1px solid #bbdefb;
+  font-size: 13px;
+  line-height: 1.9;
+  color: #5a5a7a;
+}
+.pick-summary strong { color: #1565c0; }
+
+/* ---------- 历史验算：可折叠 ---------- */
+.verify-box {
+  margin-top: 12px;
+  border-radius: 10px;
+  border: 1px solid #cfe0f5;
+  background: #f7fbff;
+  overflow: hidden;
+}
+.verify-box > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  color: #37474f;
+  background: linear-gradient(135deg, #eaf4ff, #f4faff);
+  user-select: none;
+}
+.verify-box > summary::-webkit-details-marker { display: none; }
+.verify-box > summary::before {
+  content: '▸';
+  color: #1e88e5;
+  font-size: 12px;
+  transition: transform .18s;
+}
+.verify-box[open] > summary::before { transform: rotate(90deg); }
+.verify-box .v-title { font-weight: 700; color: #1565c0; }
+.verify-box .v-inline { font-family: Consolas, monospace; font-size: 13px; color: #546e7a; }
+.verify-box .v-inline b { font-size: 14px; }
+.verify-box .v-inline .pos { color: #2e7d32; }
+.verify-box .v-inline .neg { color: #c62828; }
+.verify-box .v-hint { margin-left: auto; font-size: 11px; color: #90a4ae; }
+.verify-box > summary .v-hint::after { content: '点击展开明细'; }
+.verify-box[open] > summary .v-hint::after { content: '点击收起'; }
+
+.v-body { padding: 10px 12px 12px; }
+.v-draw {
+  font-size: 12px;
+  color: #546e7a;
+  font-family: Consolas, monospace;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed #d6e4f0;
+}
+.v-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 12px;
+  color: #546e7a;
+  line-height: 1.8;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed #d6e4f0;
+}
+.v-stats em { font-style: normal; color: #c62828; font-weight: 700; }
+.v-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 0;
+}
+.v-row + .v-row { border-top: 1px solid #eef4fa; }
+.v-row .v-idx { color: #b0bec5; font-size: 12px; min-width: 16px; }
+.v-row .v-prize { font-size: 12px; color: #90a4ae; }
+.v-row .v-prize.win { color: #c62828; font-weight: 700; }
+.v-hits {
+  flex: 1 1 100%;
+  font-size: 11px;
+  color: #78909c;
+  line-height: 1.7;
+  padding-left: 24px;
+  word-break: break-all;
+}
+.verify-empty { font-size: 12px; color: #90a4ae; padding: 6px 0; }
+
+/* 手动复制面板 */
+.copy-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+.copy-panel {
+  width: min(420px, 100%);
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .25);
+}
+.copy-title { font-size: 13px; color: #5a5a7a; margin-bottom: 8px; }
+.copy-panel textarea {
+  width: 100%;
+  height: 120px;
+  font-family: Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 10px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.copy-panel button { margin-top: 10px; width: 100%; }
+
+/* 轻提示 */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(10px);
+  background: rgba(38, 50, 56, .92);
+  color: #fff;
+  font-size: 13px;
+  padding: 9px 18px;
+  border-radius: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (max-width: 640px) {
+  .zone-grid { grid-template-columns: 1fr; }
+  .pick-row .ops { margin-left: 0; }
+}
 </style>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e94560'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231e90ff'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23fff'%3E5%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="mobile.css">
 </head>
-<body class="page-dlt">
+<body class="page-dlt page-pick">
 
 <div class="top-bar">
   <div>
-    <h1>大乐透开奖分布图</h1>
-    <div class="sub">35选5+12选2 · 传统3区分布 · 走势分析</div>
+    <h1>大乐透走势与选号</h1>
+    <div class="sub">35选5+12选2 · 前区三区选号 · 走势分析</div>
   </div>
 </div>
 
 <div class="container">
-  <div class="data-bar">
-    <button class="btn-fetch" onclick="fetchData(null, true)">刷新最新开奖</button>
-    <button class="btn-download" onclick="downloadDataTxt()">下载TXT</button>
-    <span class="data-status" id="dataStatus">未加载数据</span>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('pick')">智能选号</button>
+    <button class="tab-btn" onclick="switchTab('dist')">走势分布</button>
   </div>
 
-  <div class="period-selector">
-    <span>最近</span>
-    <input type="number" id="recentN" value="30" min="1" max="100" class="period-input" placeholder="期数">
-    <span>期</span>
-    <button class="btn-period-apply" onclick="applyPeriod()">查看</button>
-    <span class="period-hint" id="periodHint"></span>
-  </div>
+  <!-- ========== 走势分布面板 ========== -->
+  <div id="panelDist" class="tab-panel">
+    <div class="data-bar">
+      <button class="btn-fetch" onclick="fetchData(null, true)">刷新最新开奖</button>
+      <button class="btn-download" onclick="downloadDataTxt()">下载TXT</button>
+      <span class="data-status" id="dataStatus">未加载数据</span>
+    </div>
 
-  <div id="latestDraw" class="latest-draw" style="display:none;">
-    <h3><span class="title-bar"></span>最新开奖</h3>
-    <div class="draw-info" id="drawInfo"></div>
-    <div class="balls-row" id="drawBalls"></div>
-  </div>
+    <div class="period-selector">
+      <span>最近</span>
+      <input type="number" id="recentN" value="30" min="1" max="100" class="period-input" placeholder="期数">
+      <span>期</span>
+      <button class="btn-period-apply" onclick="applyPeriod()">查看</button>
+      <span class="period-hint" id="periodHint"></span>
+    </div>
 
-  <div class="scroll-hint">表格较宽，左右滑动查看全部号码</div>
-<div class="dist-container" id="distContainer"></div>
+    <div id="latestDraw" class="latest-draw" style="display:none;">
+      <h3><span class="title-bar"></span>最新开奖</h3>
+      <div class="draw-info" id="drawInfo"></div>
+      <div class="balls-row" id="drawBalls"></div>
+    </div>
+
+    <div class="scroll-hint">表格较宽，左右滑动查看全部号码</div>
+    <div class="dist-container" id="distContainer"></div>
+  </div><!-- /panelDist -->
+
+  <!-- ========== 选号面板 ========== -->
+  <div id="panelPick" class="tab-panel active">
+    <div class="pick-card">
+      <div class="pick-head">
+        <h3>分区选号 <span class="pick-sub">前区三区（01-12 / 13-24 / 25-35）· 后区 01-12 选 2 个</span></h3>
+        <span class="data-status" id="pickStatus">—</span>
+      </div>
+
+      <div class="ratio-row">
+        <span>前区区比</span>
+        <input type="text" id="ratioInput" class="ratio-input" value="2:2:1" onchange="applyRatio(this.value, true)">
+        <button class="chip" data-ratio="2:2:1" onclick="applyRatio('2:2:1')">2:2:1</button>
+        <button class="chip" data-ratio="2:1:2" onclick="applyRatio('2:1:2')">2:1:2</button>
+        <button class="chip" data-ratio="1:2:2" onclick="applyRatio('1:2:2')">1:2:2</button>
+        <button class="chip" data-ratio="3:1:1" onclick="applyRatio('3:1:1')">3:1:1</button>
+        <button class="chip" data-ratio="1:3:1" onclick="applyRatio('1:3:1')">1:3:1</button>
+        <button class="chip" data-ratio="1:1:3" onclick="applyRatio('1:1:3')">1:1:3</button>
+        <button class="chip" data-ratio="3:2:0" onclick="applyRatio('3:2:0')">3:2:0</button>
+        <button class="chip" data-ratio="0:2:3" onclick="applyRatio('0:2:3')">0:2:3</button>
+        <button class="chip" onclick="randomRatio()">随机区比</button>
+        <span class="ratio-tip">双击前区球 = 胆码；双击后区球 = 定后区</span>
+      </div>
+
+      <div class="zone-grid" id="pickZoneGrid"></div>
+
+      <div class="pick-actions">
+        <select id="pickStrategy" onchange="renderPickGrid()">
+          <option value="balance">均衡权重（热+冷）</option>
+          <option value="hot">追热（近期高频）</option>
+          <option value="cold">补冷（长期遗漏）</option>
+          <option value="random">纯随机</option>
+        </select>
+        <div class="pick-count-wrap">
+          <input type="number" id="pickCount" value="5" min="1" max="50" title="生成注数">
+          <span>注</span>
+        </div>
+        <button class="btn btn-primary" onclick="generatePick()">生成号码</button>
+        <button class="btn btn-gold" onclick="generatePick(true)">机选一注</button>
+        <button class="btn btn-plain btn-clear-pick" onclick="clearPick()">清空</button>
+        <button class="btn btn-plain btn-copy-all" onclick="copyAllBets()">复制全部</button>
+        <button class="btn btn-blue btn-verify-pick" onclick="verifyPick()">历史验算</button>
+        <button class="btn btn-blue btn-dl-pick" onclick="downloadPick()">下载TXT</button>
+      </div>
+
+      <!-- 验算结果放在选号结果前面：默认只露一行盈亏，点开才看逐注明细 -->
+      <div id="verifyBox"></div>
+      <div id="pickSummary"></div>
+      <div class="pick-result" id="pickResult">
+        <div class="pick-empty">设定区比后点「生成号码」，前区按三区分配，后区从 01-12 中选 2 个</div>
+      </div>
+    </div>
+  </div><!-- /panelPick -->
 </div>
 
 <script src="data.js"></script>
 <script>
 var drawData = [];
 
-var RED_ZONES = [
-  { id: 1, label: '第一区', range: [1, 12],  color: '#e94560' },
-  { id: 2, label: '第二区', range: [13, 24], color: '#ff6348' },
-  { id: 3, label: '第三区', range: [25, 35], color: '#ffa502' }
+/* 前区三区（与走势图一致）：01-12 / 13-24 / 25-35 */
+var FRONT_ZONES = [
+  { label: '前区一区', range: [1, 12],  color: '#e94560' },
+  { label: '前区二区', range: [13, 24], color: '#ff6348' },
+  { label: '前区三区', range: [25, 35], color: '#ffa502' }
 ];
+var BACK_ZONE = { label: '后区', range: [1, 12], color: '#1e90ff' };
 
-var BLUE_ZONE = { id: 4, label: '后区', range: [1, 12], color: '#1e90ff' };
+function pad(n) { return String(n).padStart(2, '0'); }
 
-function getRedZoneCounts(redNums) {
-  return RED_ZONES.map(function(z) {
-    return redNums.filter(function(n) { return n >= z.range[0] && n <= z.range[1]; }).length;
-  });
+function rangeNums(range) {
+  var out = [];
+  for (var n = range[0]; n <= range[1]; n++) out.push(n);
+  return out;
 }
 
-var RED_KEYS = ['one','two','three','four','five'];
-var BLUE_KEYS = ['six','seven'];
-
-function parseItemNums(item) {
-  var reds = RED_KEYS.map(function(k) { return parseInt(item[k]); }).filter(function(n) { return !isNaN(n) && n >= 1 && n <= 35; }).sort(function(a, b) { return a - b; });
-  var blues = BLUE_KEYS.map(function(k) { return parseInt(item[k]); }).filter(function(n) { return !isNaN(n) && n >= 1 && n <= 12; });
-  if (reds.length < 5) {
-    var numsStr = item.number || item.nums || item.haoma || '';
-    var parts = String(numsStr).split('+');
-    reds = parts[0] ? parts[0].split(/[,，\s]+/).map(Number).filter(function(n) { return !isNaN(n) && n >= 1 && n <= 35; }).sort(function(a, b) { return a - b; }) : reds;
-    blues = parts[1] ? parts[1].split(/[,，\s]+/).map(Number).filter(function(n) { return !isNaN(n) && n >= 1 && n <= 12; }) : blues;
-  }
-  return { reds: reds, blues: blues };
+function getFrontZoneCounts(frontNums) {
+  return FRONT_ZONES.map(function (z) {
+    return frontNums.filter(function (n) { return n >= z.range[0] && n <= z.range[1]; }).length;
+  });
 }
 
 function downloadDataTxt() {
@@ -425,8 +915,8 @@ function downloadDataTxt() {
     lines.push(
       item.period + '\t' +
       item.date + '\t' +
-      item.reds.map(function(n) { return String(n).padStart(2, '0'); }).join(' ') + '\t' +
-      item.blues.map(function(n) { return String(n).padStart(2, '0'); }).join(' ') + '\t' +
+      item.fronts.map(pad).join(' ') + '\t' +
+      item.backs.map(pad).join(' ') + '\t' +
       item.zoneCounts.join(':')
     );
   });
@@ -451,16 +941,16 @@ function fetchData(limit, forceFresh) {
   return LotteryData.load('dlt', { fresh: !!forceFresh })
     .then(function(res) {
       drawData = res.draws.slice(0, Math.max(limit, 30)).map(function(d) {
-        var reds = (d.nums || []).slice().sort(function(a, b) { return a - b; });
-        var blues = (d.extra || []).slice().sort(function(a, b) { return a - b; });
+        var fronts = (d.nums || []).slice().sort(function(a, b) { return a - b; });
+        var backs = (d.extra || []).slice().sort(function(a, b) { return a - b; });
         return {
           period: String(d.period),
           date: d.date || '',
-          reds: reds,
-          blues: blues,
-          zoneCounts: getRedZoneCounts(reds)
+          fronts: fronts,
+          backs: backs,
+          zoneCounts: getFrontZoneCounts(fronts)
         };
-      }).filter(function(d) { return d.reds.length >= 5; });
+      }).filter(function(d) { return d.fronts.length >= 5; });
 
       if (drawData.length === 0) throw new Error('有效数据不足');
 
@@ -469,6 +959,8 @@ function fetchData(limit, forceFresh) {
 
       renderLatestDraw();
       buildDistribution();
+      updatePickStatus();
+      renderPickGrid();   // 数据到位后重绘分区卡片（带上热号/冷号统计）
       return drawData;
     })
     .catch(function(err) {
@@ -505,16 +997,17 @@ function renderLatestDraw() {
     '<span>前区区比: <strong>' + item.zoneCounts.join(':') + '</strong></span>';
 
   var ballsHtml = '';
-  item.reds.forEach(function(n) {
-    ballsHtml += '<div class="draw-ball red">' + String(n).padStart(2, '0') + '</div>';
+  item.fronts.forEach(function(n) {
+    ballsHtml += '<div class="draw-ball red">' + pad(n) + '</div>';
   });
   ballsHtml += '<div class="draw-divider"></div>';
-  item.blues.forEach(function(n) {
-    ballsHtml += '<div class="draw-ball blue">' + String(n).padStart(2, '0') + '</div>';
+  item.backs.forEach(function(n) {
+    ballsHtml += '<div class="draw-ball blue">' + pad(n) + '</div>';
   });
   document.getElementById('drawBalls').innerHTML = ballsHtml;
 }
 
+/* ==================== 走势分布 ==================== */
 function buildDistribution() {
   var container = document.getElementById('distContainer');
   container.innerHTML = '';
@@ -522,53 +1015,53 @@ function buildDistribution() {
 
   var dataSlice = drawData.slice().reverse();
 
-  var redMissings = {};
+  var frontMissings = {};
   for (var n = 1; n <= 35; n++) {
-    redMissings[n] = [];
+    frontMissings[n] = [];
     for (var i = 0; i < dataSlice.length; i++) {
-      if (dataSlice[i].reds.indexOf(n) !== -1) {
-        redMissings[n][i] = 0;
+      if (dataSlice[i].fronts.indexOf(n) !== -1) {
+        frontMissings[n][i] = 0;
       } else {
         var found = false;
         for (var j = i + 1; j < dataSlice.length; j++) {
-          if (dataSlice[j].reds.indexOf(n) !== -1) {
-            redMissings[n][i] = j - i;
+          if (dataSlice[j].fronts.indexOf(n) !== -1) {
+            frontMissings[n][i] = j - i;
             found = true;
             break;
           }
         }
-        redMissings[n][i] = found ? redMissings[n][i] : dataSlice.length - i;
+        frontMissings[n][i] = found ? frontMissings[n][i] : dataSlice.length - i;
       }
     }
   }
 
-  var blueMissings = {};
-  for (var n = 1; n <= 12; n++) {
-    blueMissings[n] = [];
-    for (var i = 0; i < dataSlice.length; i++) {
-      if (dataSlice[i].blues.indexOf(n) !== -1) {
-        blueMissings[n][i] = 0;
+  var backMissings = {};
+  for (var b = 1; b <= 12; b++) {
+    backMissings[b] = [];
+    for (var bi = 0; bi < dataSlice.length; bi++) {
+      if (dataSlice[bi].backs.indexOf(b) !== -1) {
+        backMissings[b][bi] = 0;
       } else {
-        var found = false;
-        for (var j = i + 1; j < dataSlice.length; j++) {
-          if (dataSlice[j].blues.indexOf(n) !== -1) {
-            blueMissings[n][i] = j - i;
-            found = true;
+        var bfound = false;
+        for (var bj = bi + 1; bj < dataSlice.length; bj++) {
+          if (dataSlice[bj].backs.indexOf(b) !== -1) {
+            backMissings[b][bi] = bj - bi;
+            bfound = true;
             break;
           }
         }
-        blueMissings[n][i] = found ? blueMissings[n][i] : dataSlice.length - i;
+        backMissings[b][bi] = bfound ? backMissings[b][bi] : dataSlice.length - bi;
       }
     }
   }
 
-  var redCounts = {};
-  for (var n = 1; n <= 35; n++) {
-    redCounts[n] = dataSlice.filter(function(d) { return d.reds.indexOf(n) !== -1; }).length;
+  var frontCounts = {};
+  for (var c = 1; c <= 35; c++) {
+    frontCounts[c] = dataSlice.filter(function(d) { return d.fronts.indexOf(c) !== -1; }).length;
   }
-  var blueCounts = {};
-  for (var n = 1; n <= 12; n++) {
-    blueCounts[n] = dataSlice.filter(function(d) { return d.blues.indexOf(n) !== -1; }).length;
+  var backCounts = {};
+  for (var d2 = 1; d2 <= 12; d2++) {
+    backCounts[d2] = dataSlice.filter(function(d) { return d.backs.indexOf(d2) !== -1; }).length;
   }
 
   var main = document.createElement('div');
@@ -579,13 +1072,13 @@ function buildDistribution() {
   var periodTbody = '';
   dataSlice.forEach(function(d, i) {
     periodTbody += '<tr>' +
-      '<td style="color:#999;font-size:8px;">' + (i + 1) + '</td>' +
-      '<td style="font-family:Consolas,monospace;font-size:8px;color:#333;">' + d.period.slice(-4) + '</td>' +
+      '<td style="color:#999;font-size:10px;">' + (i + 1) + '</td>' +
+      '<td style="font-family:Consolas,monospace;font-size:10px;color:#333;">' + d.period.slice(-4) + '</td>' +
     '</tr>';
   });
   periodDiv.innerHTML =
     '<table class="dist-table">' +
-      '<thead><tr><th style="width:16px;">序</th><th style="width:42px;">期号</th></tr><tr><th colspan="2" style="height:18px;"></th></tr></thead>' +
+      '<thead><tr><th style="width:20px;">序</th><th style="width:50px;">期号</th></tr><tr><th colspan="2" style="height:var(--cell-h);"></th></tr></thead>' +
       '<tbody>' + periodTbody + '</tbody>' +
     '</table>' +
     '<div class="dist-footer-label">出现次数</div>';
@@ -596,18 +1089,18 @@ function buildDistribution() {
   var statTbody = '';
   dataSlice.forEach(function(d) {
     var rowHtml = '';
-    d.zoneCounts.forEach(function(c) {
-      if (c >= 3) {
-        rowHtml += '<td><span class="dist-stat-ball">' + c + '</span></td>';
+    d.zoneCounts.forEach(function(cnt) {
+      if (cnt >= 3) {
+        rowHtml += '<td><span class="dist-stat-ball">' + cnt + '</span></td>';
       } else {
-        rowHtml += '<td><span class="dist-stat-num">' + c + '</span></td>';
+        rowHtml += '<td><span class="dist-stat-num">' + cnt + '</span></td>';
       }
     });
-    var blueCount = d.blues.length;
-    if (blueCount >= 1) {
-      rowHtml += '<td><span class="dist-stat-ball" style="background:#1e88e5;">' + blueCount + '</span></td>';
+    var backCount = d.backs.length;
+    if (backCount >= 1) {
+      rowHtml += '<td><span class="dist-stat-ball" style="background:#1e88e5;">' + backCount + '</span></td>';
     } else {
-      rowHtml += '<td><span class="dist-stat-num">' + blueCount + '</span></td>';
+      rowHtml += '<td><span class="dist-stat-num">' + backCount + '</span></td>';
     }
     statTbody += '<tr>' + rowHtml + '</tr>';
   });
@@ -630,32 +1123,30 @@ function buildDistribution() {
   var zonesDiv = document.createElement('div');
   zonesDiv.className = 'dist-zones-row';
 
-  RED_ZONES.forEach(function(zone) {
+  FRONT_ZONES.forEach(function(zone) {
     var zoneDiv = document.createElement('div');
     zoneDiv.className = 'dist-zone-col';
 
-    var nums = [];
-    for (var n = zone.range[0]; n <= zone.range[1]; n++) nums.push(n);
+    var nums = rangeNums(zone.range);
     var ballCount = nums.length;
 
     var tbodyHtml = '';
     dataSlice.forEach(function(d, rowIdx) {
       var rowHtml = '';
       nums.forEach(function(n) {
-        if (d.reds.indexOf(n) !== -1) {
-          rowHtml += '<td class="hit"><span class="dist-ball">' + String(n).padStart(2, '0') + '</span></td>';
+        if (d.fronts.indexOf(n) !== -1) {
+          rowHtml += '<td class="hit"><span class="dist-ball">' + pad(n) + '</span></td>';
         } else {
-          var miss = redMissings[n][rowIdx];
-          rowHtml += '<td><span class="dist-miss">' + miss + '</span></td>';
+          rowHtml += '<td><span class="dist-miss">' + frontMissings[n][rowIdx] + '</span></td>';
         }
       });
       tbodyHtml += '<tr>' + rowHtml + '</tr>';
     });
 
-    var zoneMaxCount = Math.max.apply(null, nums.map(function(n) { return redCounts[n]; }));
+    var zoneMaxCount = Math.max.apply(null, nums.map(function(n) { return frontCounts[n]; }));
     var statHtml = nums.map(function(n) {
-      var count = redCounts[n];
-      var barHeight = zoneMaxCount > 0 ? Math.max(2, Math.round((count / zoneMaxCount) * 35)) : 0;
+      var count = frontCounts[n];
+      var barHeight = zoneMaxCount > 0 ? Math.max(2, Math.round((count / zoneMaxCount) * 45)) : 0;
       return '<div class="zone-stat-cell">' +
         '<div class="zone-stat-count">' + count + '</div>' +
         '<div class="zone-stat-bar" style="height:' + barHeight + 'px;"></div>' +
@@ -666,8 +1157,8 @@ function buildDistribution() {
       '<table class="dist-table">' +
         '<thead>' +
           '<tr><th colspan="' + ballCount + '" style="color:' + zone.color + ';font-size:10px;">' +
-            String(zone.range[0]).padStart(2, '0') + '-' + String(zone.range[1]).padStart(2, '0') + '区分布</th></tr>' +
-          '<tr>' + nums.map(function(n) { return '<th>' + String(n).padStart(2, '0') + '</th>'; }).join('') + '</tr>' +
+            pad(zone.range[0]) + '-' + pad(zone.range[1]) + '区分布</th></tr>' +
+          '<tr>' + nums.map(function(n) { return '<th>' + pad(n) + '</th>'; }).join('') + '</tr>' +
         '</thead>' +
         '<tbody>' + tbodyHtml + '</tbody>' +
       '</table>' +
@@ -675,52 +1166,696 @@ function buildDistribution() {
     zonesDiv.appendChild(zoneDiv);
   });
 
-  var blueZoneDiv = document.createElement('div');
-  blueZoneDiv.className = 'dist-zone-col';
+  var backZoneDiv = document.createElement('div');
+  backZoneDiv.className = 'dist-zone-col';
 
-  var blueNums = [];
-  for (var n = BLUE_ZONE.range[0]; n <= BLUE_ZONE.range[1]; n++) blueNums.push(n);
+  var backNums = rangeNums(BACK_ZONE.range);
 
-  var blueTbodyHtml = '';
+  var backTbodyHtml = '';
   dataSlice.forEach(function(d, rowIdx) {
     var rowHtml = '';
-    blueNums.forEach(function(n) {
-      if (d.blues.indexOf(n) !== -1) {
-        rowHtml += '<td class="hit-blue"><span class="dist-ball blue-ball">' + String(n).padStart(2, '0') + '</span></td>';
+    backNums.forEach(function(n) {
+      if (d.backs.indexOf(n) !== -1) {
+        rowHtml += '<td class="hit-blue"><span class="dist-ball blue-ball">' + pad(n) + '</span></td>';
       } else {
-        var miss = blueMissings[n][rowIdx];
-        rowHtml += '<td><span class="dist-miss">' + miss + '</span></td>';
+        rowHtml += '<td><span class="dist-miss">' + backMissings[n][rowIdx] + '</span></td>';
       }
     });
-    blueTbodyHtml += '<tr>' + rowHtml + '</tr>';
+    backTbodyHtml += '<tr>' + rowHtml + '</tr>';
   });
 
-  var blueMaxCount = Math.max.apply(null, blueNums.map(function(n) { return blueCounts[n]; }));
-  var blueStatHtml = blueNums.map(function(n) {
-    var count = blueCounts[n];
-    var barHeight = blueMaxCount > 0 ? Math.max(2, Math.round((count / blueMaxCount) * 35)) : 0;
+  var backMaxCount = Math.max.apply(null, backNums.map(function(n) { return backCounts[n]; }));
+  var backStatHtml = backNums.map(function(n) {
+    var count = backCounts[n];
+    var barHeight = backMaxCount > 0 ? Math.max(2, Math.round((count / backMaxCount) * 45)) : 0;
     return '<div class="zone-stat-cell">' +
       '<div class="zone-stat-count">' + count + '</div>' +
       '<div class="zone-stat-bar" style="height:' + barHeight + 'px;background:linear-gradient(to top,#1e88e5,#42a5f5);box-shadow:0 -1px 4px rgba(30,136,229,.3);"></div>' +
     '</div>';
   }).join('');
 
-  blueZoneDiv.innerHTML =
+  backZoneDiv.innerHTML =
     '<table class="dist-table">' +
       '<thead>' +
-        '<tr><th colspan="12" style="color:' + BLUE_ZONE.color + ';font-size:10px;">后区01-12分布</th></tr>' +
-        '<tr>' + blueNums.map(function(n) { return '<th>' + String(n).padStart(2, '0') + '</th>'; }).join('') + '</tr>' +
+        '<tr><th colspan="12" style="color:' + BACK_ZONE.color + ';font-size:10px;">后区01-12分布</th></tr>' +
+        '<tr>' + backNums.map(function(n) { return '<th>' + pad(n) + '</th>'; }).join('') + '</tr>' +
       '</thead>' +
-      '<tbody>' + blueTbodyHtml + '</tbody>' +
+      '<tbody>' + backTbodyHtml + '</tbody>' +
     '</table>' +
-    '<div class="zone-stat" style="--cols:12;">' + blueStatHtml + '</div>';
-  zonesDiv.appendChild(blueZoneDiv);
+    '<div class="zone-stat" style="--cols:12;">' + backStatHtml + '</div>';
+  zonesDiv.appendChild(backZoneDiv);
 
   main.appendChild(zonesDiv);
   container.appendChild(main);
 }
 
-fetchData().catch(function () { /* 状态已提示 */ });
+/* ==================== 页内标签 ==================== */
+function switchTab(tab) {
+  var btns = document.querySelectorAll('.tabs .tab-btn');
+  btns.forEach(function (b) {
+    var m = (b.getAttribute('onclick') || '').match(/switchTab\('(.+?)'\)/);
+    b.classList.toggle('active', !!m && m[1] === tab);
+  });
+  document.getElementById('panelDist').classList.toggle('active', tab === 'dist');
+  document.getElementById('panelPick').classList.toggle('active', tab === 'pick');
+  if (tab === 'dist' && drawData.length > 0) buildDistribution();
+}
+
+/* ==================== 分区选号 ==================== */
+var PICK_ZONES = FRONT_ZONES;
+var PICK_BACK = BACK_ZONE;
+
+var pickState = {
+  counts: [2, 2, 1],          // 前区每区出几个（合计 5）
+  sel: new Set(),             // 自选前区
+  dan: new Set(),             // 前区胆码
+  backs: new Set(),           // 自选后区
+  backDan: new Set(),         // 后区定胆
+  bets: []                    // [{fronts:[5], backs:[2]}]
+};
+
+function pickStats() {
+  var win = Math.min(60, drawData.length);
+  var frontFreq = {}, backFreq = {}, frontMiss = {}, backMiss = {};
+  for (var n = 1; n <= 35; n++) { frontFreq[n] = 0; frontMiss[n] = win; }
+  for (var m = 1; m <= 12; m++) { backFreq[m] = 0; backMiss[m] = win; }
+  for (var i = 0; i < win; i++) {
+    var d = drawData[i];
+    (d.fronts || []).forEach(function (x) {
+      frontFreq[x] = (frontFreq[x] || 0) + 1;
+      if (frontMiss[x] === win) frontMiss[x] = i;
+    });
+    (d.backs || []).forEach(function (x) {
+      backFreq[x] = (backFreq[x] || 0) + 1;
+      if (backMiss[x] === win) backMiss[x] = i;
+    });
+  }
+  var maxFront = 1, maxBack = 1;
+  for (var a = 1; a <= 35; a++) maxFront = Math.max(maxFront, frontFreq[a]);
+  for (var b = 1; b <= 12; b++) maxBack = Math.max(maxBack, backFreq[b]);
+  return {
+    win: win, frontFreq: frontFreq, backFreq: backFreq,
+    frontMiss: frontMiss, backMiss: backMiss,
+    maxFront: maxFront, maxBack: maxBack
+  };
+}
+
+function weightOf(freq, miss, maxFreq, strategy) {
+  var hot = maxFreq ? freq / maxFreq : 0;
+  var cold = Math.min(miss, 20) / 20;
+  if (strategy === 'hot') return 0.35 + 1.5 * hot;
+  if (strategy === 'cold') return 0.35 + 1.5 * cold;
+  if (strategy === 'random') return 1;
+  return 0.45 + 0.85 * hot + 0.75 * cold;
+}
+
+function weightedPick(pool, k, weightFn) {
+  var picked = [];
+  var left = pool.slice();
+  while (picked.length < k && left.length > 0) {
+    var weights = left.map(weightFn);
+    var total = weights.reduce(function (s, w) { return s + w; }, 0);
+    var r = Math.random() * total;
+    var idx = 0;
+    for (var i = 0; i < left.length; i++) {
+      r -= weights[i];
+      if (r <= 0) { idx = i; break; }
+      idx = i;
+    }
+    picked.push(left[idx]);
+    left.splice(idx, 1);
+  }
+  return picked;
+}
+
+function zoneHintHtml(nums, freqMap, missMap, win) {
+  if (!win) return '';
+  var byFreq = nums.slice().sort(function (a, b) { return (freqMap[b] || 0) - (freqMap[a] || 0); });
+  var hot = byFreq.slice(0, 3);
+  var byMiss = nums.filter(function (n) { return hot.indexOf(n) === -1; })
+    .sort(function (a, b) { return (missMap[b] || 0) - (missMap[a] || 0); });
+  return '<div class="zone-hint">' +
+    '<span>热号 ' + hot.map(pad).join(' ') + '</span>' +
+    '<span>冷号 ' + byMiss.slice(0, 3).map(pad).join(' ') + '</span>' +
+    '<span>近 ' + win + ' 期统计</span>' +
+  '</div>';
+}
+
+function renderPickGrid() {
+  var grid = document.getElementById('pickZoneGrid');
+  if (!grid) return;
+  var stats = pickStats();
+  var showFreq = stats.win > 0;
+  grid.innerHTML = '';
+
+  PICK_ZONES.forEach(function (zone, idx) {
+    var card = document.createElement('div');
+    card.className = 'zone-card';
+    card.style.setProperty('--zcolor', zone.color);
+
+    var nums = rangeNums(zone.range);
+    var balls = nums.map(function (n) {
+      var cls = 'ball';
+      if (pickState.dan.has(n)) cls += ' fixed';
+      else if (pickState.sel.has(n)) cls += ' selected';
+      return '<div class="' + cls + '" data-num="' + n + '" onclick="togglePick(' + n + ')" ondblclick="togglePickDan(' + n + ')" title="' + pad(n) +
+        (showFreq ? ' · 近' + stats.win + ' 期出现 ' + stats.frontFreq[n] + ' 次，遗漏 ' + stats.frontMiss[n] + ' 期' : '') + '">' + pad(n) + '</div>';
+    }).join('');
+
+    card.innerHTML =
+      '<h4><span style="color:' + zone.color + '">' + zone.label + '</span>' +
+        '<span class="range">' + pad(zone.range[0]) + '-' + pad(zone.range[1]) + '</span></h4>' +
+      '<div class="zone-count-ctrl">' +
+        '<button onclick="changeZoneCount(' + idx + ',-1)">−</button>' +
+        '<span class="count-display" id="pcount-' + idx + '">' + pickState.counts[idx] + '</span>' +
+        '<button onclick="changeZoneCount(' + idx + ',1)">+</button>' +
+        '<span style="font-size:12px;color:var(--fg-secondary);">个</span>' +
+      '</div>' +
+      '<div class="zone-balls">' + balls + '</div>' +
+      zoneHintHtml(nums, stats.frontFreq, stats.frontMiss, stats.win);
+    grid.appendChild(card);
+  });
+
+  // 后区：不分区，单独一张卡（选 2 个）
+  var backCard = document.createElement('div');
+  backCard.className = 'zone-card';
+  backCard.style.setProperty('--zcolor', PICK_BACK.color);
+  var backBalls = rangeNums(PICK_BACK.range).map(function (n) {
+    var cls = 'ball ball-blue';
+    if (pickState.backDan.has(n)) cls += ' fixed';
+    else if (pickState.backs.has(n)) cls += ' selected';
+    return '<div class="' + cls + '" data-back="' + n + '" onclick="togglePickBack(' + n + ')" ondblclick="togglePickBackDan(' + n + ')" title="' + pad(n) +
+      (showFreq ? ' · 近' + stats.win + ' 期出现 ' + stats.backFreq[n] + ' 次，遗漏 ' + stats.backMiss[n] + ' 期' : '') + '">' + pad(n) + '</div>';
+  }).join('');
+  backCard.innerHTML =
+    '<h4><span style="color:' + PICK_BACK.color + '">后区（01-12 选 2 个）</span>' +
+      '<span class="range">01-12</span></h4>' +
+    '<div class="blue-tip" style="font-size:12px;color:var(--fg-secondary);margin-bottom:10px;">选 2 个即固定；选 3 个以上按权重抽 2 个；不选则全号池按权重抽。双击 = 定后区（必出）</div>' +
+    '<div class="zone-balls">' + backBalls + '</div>' +
+    zoneHintHtml(rangeNums(PICK_BACK.range), stats.backFreq, stats.backMiss, stats.win);
+  grid.appendChild(backCard);
+}
+
+function refreshBallState() {
+  document.querySelectorAll('#pickZoneGrid .ball').forEach(function (el) {
+    var n = parseInt(el.getAttribute('data-num'), 10);
+    var b = parseInt(el.getAttribute('data-back'), 10);
+    if (!isNaN(n)) {
+      el.classList.toggle('fixed', pickState.dan.has(n));
+      el.classList.toggle('selected', !pickState.dan.has(n) && pickState.sel.has(n));
+    } else if (!isNaN(b)) {
+      el.classList.toggle('fixed', pickState.backDan.has(b));
+      el.classList.toggle('selected', !pickState.backDan.has(b) && pickState.backs.has(b));
+    }
+  });
+}
+
+function togglePick(n) {
+  if (pickState.dan.has(n)) { pickState.dan.delete(n); }
+  else if (pickState.sel.has(n)) { pickState.sel.delete(n); }
+  else { pickState.sel.add(n); }
+  refreshBallState();
+}
+
+function togglePickDan(n) {
+  if (pickState.dan.has(n)) { pickState.dan.delete(n); }
+  else {
+    pickState.dan.add(n);
+    pickState.sel.delete(n);
+    var zi = PICK_ZONES.findIndex(function (z) { return n >= z.range[0] && n <= z.range[1]; });
+    if (zi >= 0) {
+      var danInZone = countDanInZone(zi);
+      if (pickState.counts[zi] < danInZone) {
+        pickState.counts[zi] = danInZone;
+        syncRatioInput();
+        var el = document.getElementById('pcount-' + zi);
+        if (el) el.textContent = pickState.counts[zi];
+      }
+    }
+  }
+  refreshBallState();
+}
+
+function togglePickBack(n) {
+  if (pickState.backDan.has(n)) { pickState.backDan.delete(n); }
+  else if (pickState.backs.has(n)) { pickState.backs.delete(n); }
+  else { pickState.backs.add(n); }
+  refreshBallState();
+}
+
+function togglePickBackDan(n) {
+  if (pickState.backDan.has(n)) { pickState.backDan.delete(n); }
+  else { pickState.backDan.add(n); pickState.backs.delete(n); }
+  refreshBallState();
+}
+
+function countDanInZone(zi) {
+  var z = PICK_ZONES[zi];
+  var c = 0;
+  pickState.dan.forEach(function (n) { if (n >= z.range[0] && n <= z.range[1]) c++; });
+  return c;
+}
+
+function changeZoneCount(idx, delta) {
+  var v = pickState.counts[idx] + delta;
+  v = Math.max(countDanInZone(idx), Math.min(5, v));
+  pickState.counts[idx] = v;
+  document.getElementById('pcount-' + idx).textContent = v;
+  syncRatioInput();
+}
+
+function syncRatioInput() {
+  document.getElementById('ratioInput').value = pickState.counts.join(':');
+  var sum = pickState.counts.reduce(function (a, b) { return a + b; }, 0);
+  document.querySelectorAll('.chip[data-ratio]').forEach(function (c) {
+    c.classList.toggle('active', c.getAttribute('data-ratio') === pickState.counts.join(':'));
+  });
+  return sum;
+}
+
+function applyRatio(str, fromInput) {
+  var parts = String(str).split(/[:：\s,，]+/).filter(function (x) { return x !== ''; });
+  if (parts.length !== 3) { alert('区比格式应为 2:2:1 这样的三组数字'); return; }
+  var arr = parts.map(function (x) { return parseInt(x, 10); });
+  if (arr.some(function (x) { return isNaN(x) || x < 0 || x > 5; })) {
+    alert('每区个数需在 0-5 之间');
+    return;
+  }
+  if (arr.reduce(function (a, b) { return a + b; }, 0) !== 5) {
+    alert('三区个数合计必须等于 5（当前 ' + arr.join(':') + '）');
+    return;
+  }
+  for (var i = 0; i < 3; i++) {
+    if (arr[i] < countDanInZone(i)) {
+      alert('第' + (i + 1) + '区已有 ' + countDanInZone(i) + ' 个胆码，该区个数不能小于它');
+      return;
+    }
+  }
+  pickState.counts = arr;
+  for (var j = 0; j < 3; j++) {
+    var el = document.getElementById('pcount-' + j);
+    if (el) el.textContent = arr[j];
+  }
+  syncRatioInput();
+  if (fromInput) document.getElementById('ratioInput').value = arr.join(':');
+}
+
+function randomRatio() {
+  // 大乐透常见形态：前区三区都有号，偶发断区
+  var options = [[2,2,1],[2,1,2],[1,2,2],[3,1,1],[1,3,1],[1,1,3],[3,2,0],[0,2,3],[2,3,0],[0,3,2]];
+  var pick;
+  do {
+    pick = options[Math.floor(Math.random() * options.length)];
+    var ok = true;
+    for (var i = 0; i < 3; i++) if (pick[i] < countDanInZone(i)) ok = false;
+  } while (!ok);
+  pickState.counts = pick.slice();
+  for (var j = 0; j < 3; j++) {
+    var el = document.getElementById('pcount-' + j);
+    if (el) el.textContent = pick[j];
+  }
+  syncRatioInput();
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+// 后区 2 个号：定胆优先，其余按自选池/全号池加权抽取
+function pickBackPair(stats, strategy) {
+  var dan = Array.from(pickState.backDan).sort(function (a, b) { return a - b; });
+  if (dan.length >= 2) return dan.slice(0, 2);
+
+  var need = 2 - dan.length;
+  var selPool = Array.from(pickState.backs)
+    .filter(function (n) { return dan.indexOf(n) === -1; })
+    .sort(function (a, b) { return a - b; });
+  var pool = selPool.length >= need
+    ? selPool
+    : rangeNums([1, 12]).filter(function (n) { return dan.indexOf(n) === -1; });
+
+  var chosen = weightedPick(pool, need, function (x) {
+    return weightOf(stats.backFreq[x], stats.backMiss[x], stats.maxBack, strategy);
+  });
+  return dan.concat(chosen).sort(function (a, b) { return a - b; });
+}
+
+function generatePick(oneBet) {
+  if (drawData.length === 0) {
+    alert('还没有开奖数据，先刷新一次数据再生成（不影响纯随机选号，但无法显示遗漏）');
+  }
+  var sum = pickState.counts.reduce(function (a, b) { return a + b; }, 0);
+  if (sum !== 5) { alert('前区区比合计必须等于 5（当前 ' + pickState.counts.join(':') + '）'); return; }
+
+  var strategy = document.getElementById('pickStrategy').value;
+  var total = oneBet ? 1 : clamp(parseInt(document.getElementById('pickCount').value, 10) || 5, 1, 50);
+  document.getElementById('pickCount').value = total;
+
+  var stats = pickStats();
+  var seen = {};
+  pickState.bets.forEach(function (b) { seen[b.fronts.join(',') + '|' + b.backs.join(',')] = true; });
+
+  var bets = [];
+  var guard = 0;
+  while (bets.length < total && guard < total * 80) {
+    guard++;
+    var fronts = new Set();
+
+    for (var zi = 0; zi < PICK_ZONES.length; zi++) {
+      var zone = PICK_ZONES[zi];
+      var need = pickState.counts[zi];
+      if (need <= 0) continue;
+
+      var danInZone = [];
+      for (var n = zone.range[0]; n <= zone.range[1]; n++) {
+        if (pickState.dan.has(n)) danInZone.push(n);
+      }
+      danInZone.forEach(function (x) { fronts.add(x); });
+      var rest = need - danInZone.length;
+      if (rest <= 0) continue;
+
+      var selfInZone = [];
+      var poolInZone = [];
+      for (var m = zone.range[0]; m <= zone.range[1]; m++) {
+        if (fronts.has(m)) continue;
+        if (pickState.sel.has(m)) selfInZone.push(m);
+        else poolInZone.push(m);
+      }
+
+      var wfn = function (x) {
+        return weightOf(stats.frontFreq[x], stats.frontMiss[x], stats.maxFront, strategy);
+      };
+
+      if (selfInZone.length >= rest) {
+        weightedPick(selfInZone, rest, wfn).forEach(function (x) { fronts.add(x); });
+      } else {
+        selfInZone.forEach(function (x) { fronts.add(x); });
+        var more = rest - selfInZone.length;
+        weightedPick(poolInZone, more, wfn).forEach(function (x) { fronts.add(x); });
+      }
+    }
+
+    if (fronts.size !== 5) continue;
+
+    var backPair = pickBackPair(stats, strategy);
+    if (backPair.length !== 2) continue;
+
+    var frontArr = Array.from(fronts).sort(function (a, b) { return a - b; });
+    var key = frontArr.join(',') + '|' + backPair.join(',');
+    if (seen[key]) continue;
+    seen[key] = true;
+    bets.push({ fronts: frontArr, backs: backPair });
+  }
+
+  if (bets.length === 0) { alert('未能生成不重复的组合，请减少注数或放宽区比'); return; }
+  pickState.bets = bets;
+  renderPickResults();
+  var vb = document.getElementById('verifyBox');
+  if (vb) vb.innerHTML = '';
+  scrollToPickResultOnMobile();
+}
+
+// 手机端：生成 / 验算后自动把结果滚到眼前
+function scrollToPickResultOnMobile() {
+  if (!window.matchMedia('(max-width: 768px)').matches) return;
+  var box = document.getElementById('pickResult');
+  if (!box) return;
+  setTimeout(function () {
+    var top = box.getBoundingClientRect().top + window.pageYOffset - 60;
+    window.scrollTo({ top: top, behavior: 'smooth' });
+  }, 80);
+}
+
+function frontZoneRatio(fronts) {
+  return PICK_ZONES.map(function (z) {
+    return fronts.filter(function (n) { return n >= z.range[0] && n <= z.range[1]; }).length;
+  }).join(':');
+}
+
+/* 大乐透 9 个奖级（一、二等奖为浮动奖金，按估算固定值参与盈亏计算） */
+function prizeOf(frontHits, backHits) {
+  if (frontHits === 5 && backHits === 2) return { level: 1, name: '一等奖', money: 5000000 };
+  if (frontHits === 5 && backHits === 1) return { level: 2, name: '二等奖', money: 100000 };
+  if (frontHits === 5) return { level: 3, name: '三等奖', money: 10000 };
+  if (frontHits === 4 && backHits === 2) return { level: 4, name: '四等奖', money: 3000 };
+  if (frontHits === 4 && backHits === 1) return { level: 5, name: '五等奖', money: 300 };
+  if (frontHits === 3 && backHits === 2) return { level: 6, name: '六等奖', money: 200 };
+  if (frontHits === 4) return { level: 7, name: '七等奖', money: 100 };
+  if ((frontHits === 3 && backHits === 1) || (frontHits === 2 && backHits === 2)) return { level: 8, name: '八等奖', money: 15 };
+  if (frontHits === 3 || (frontHits === 2 && backHits === 1) || (frontHits === 1 && backHits === 2) || backHits === 2) {
+    return { level: 9, name: '九等奖', money: 5 };
+  }
+  return null;
+}
+
+function betText(bet) {
+  return bet.fronts.map(pad).join(',') + ' + ' + bet.backs.map(pad).join(',');
+}
+
+function betTextHtml(bet) {
+  return '<span class="bet-text">' + bet.fronts.map(pad).join(',') +
+    '<span class="sep">+</span><span class="blue">' + bet.backs.map(pad).join(',') + '</span></span>';
+}
+
+function renderPickResults() {
+  var box = document.getElementById('pickResult');
+  var sumBox = document.getElementById('pickSummary');
+  if (!box) return;
+  if (!pickState.bets.length) {
+    box.innerHTML = '<div class="pick-empty">设定区比后点「生成号码」，前区按三区分配，后区从 01-12 中选 2 个</div>';
+    if (sumBox) sumBox.innerHTML = '';
+    return;
+  }
+
+  var latest = drawData[0] || null;
+  var html = '';
+  pickState.bets.forEach(function (bet, i) {
+    var hitText = '';
+    if (latest) {
+      var fh = bet.fronts.filter(function (n) { return latest.fronts.indexOf(n) !== -1; }).length;
+      var bh = bet.backs.filter(function (n) { return latest.backs.indexOf(n) !== -1; }).length;
+      var p = prizeOf(fh, bh);
+      hitText = '<span class="hit">最新期命中 ' + fh + '+' + bh + (p ? ' · ' + p.name : '') + '</span>';
+    }
+    html +=
+      '<div class="pick-row">' +
+        '<span class="idx">' + (i + 1) + '</span>' +
+        betTextHtml(bet) +
+        '<span class="meta">' +
+          '<span class="ratio">区比 ' + frontZoneRatio(bet.fronts) + '</span>' +
+          hitText +
+        '</span>' +
+        '<span class="ops">' +
+          '<button class="btn btn-plain btn-sm" onclick="copyOneBet(' + i + ')">复制</button>' +
+          '<button class="btn btn-plain btn-sm" onclick="removeOneBet(' + i + ')">删除</button>' +
+        '</span>' +
+      '</div>';
+  });
+  box.innerHTML = html;
+
+  if (sumBox) {
+    var count = pickState.bets.length;
+    sumBox.className = 'pick-summary';
+    sumBox.innerHTML = '本期共 <strong>' + count + '</strong> 注，投注金额 <strong>' + (count * 2) + '</strong> 元' +
+      (latest ? '；最新一期 <strong>' + latest.period + '</strong> 开奖号码：前区 ' + latest.fronts.map(pad).join(', ') + ' + 后区 ' + latest.backs.map(pad).join(', ') : '');
+  }
+}
+
+function copyOneBet(i) {
+  var bet = pickState.bets[i];
+  if (!bet) return;
+  copyText(betText(bet), '第 ' + (i + 1) + ' 注已复制');
+}
+
+function copyAllBets() {
+  if (!pickState.bets.length) { toast('还没有生成号码'); return; }
+  var text = pickState.bets.map(betText).join('\n');
+  copyText(text, '已复制 ' + pickState.bets.length + ' 注号码');
+}
+
+function removeOneBet(i) {
+  pickState.bets.splice(i, 1);
+  renderPickResults();
+}
+
+var toastTimer = null;
+function toast(msg) {
+  var el = document.getElementById('toastTip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toastTip';
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1700);
+}
+
+function copyText(text, msg) {
+  var settled = false;
+  function ok() { if (settled) return; settled = true; toast(msg); }
+  function fail() { if (settled) return; settled = true; fallbackCopy(); }
+
+  function fallbackCopy() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    var done = false;
+    try { done = document.execCommand('copy'); } catch (e) { done = false; }
+    document.body.removeChild(ta);
+    done ? toast(msg) : showCopyManual(text);
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(ok, fail);
+    // Safari / 无用户手势时 Promise 可能一直挂着，兜底降级
+    setTimeout(function () { if (!settled) fail(); }, 800);
+  } else {
+    fallbackCopy();
+  }
+}
+
+function showCopyManual(text) {
+  var mask = document.createElement('div');
+  mask.className = 'copy-mask';
+  mask.innerHTML =
+    '<div class="copy-panel">' +
+      '<div class="copy-title">长按号码全选复制</div>' +
+      '<textarea readonly></textarea>' +
+      '<button class="btn btn-primary btn-sm" type="button">关闭</button>' +
+    '</div>';
+  var ta = mask.querySelector('textarea');
+  ta.value = text;
+  document.body.appendChild(mask);
+  ta.focus();
+  ta.select();
+  mask.querySelector('button').onclick = function () {
+    document.body.removeChild(mask);
+  };
+  mask.addEventListener('click', function (e) {
+    if (e.target === mask) document.body.removeChild(mask);
+  });
+}
+
+function clearPick() {
+  pickState.sel.clear();
+  pickState.dan.clear();
+  pickState.backs.clear();
+  pickState.backDan.clear();
+  pickState.bets = [];
+  renderPickGrid();
+  renderPickResults();
+  document.getElementById('pickSummary').innerHTML = '';
+  document.getElementById('verifyBox').innerHTML = '';
+}
+
+function downloadPick() {
+  if (!pickState.bets.length) { alert('还没有生成号码'); return; }
+  var lines = ['大乐透选号 ' + new Date().toLocaleString()];
+  pickState.bets.forEach(function (b, i) {
+    lines.push((i + 1) + '. ' + betText(b));
+  });
+  var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  var a = document.createElement('a');
+  a.download = '大乐透选号.txt';
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function verifyPick() {
+  if (!pickState.bets.length) { alert('请先生成号码'); return; }
+  if (drawData.length === 0) { alert('还没有开奖数据，无法验算'); return; }
+
+  var periods = Math.min(30, drawData.length);
+  var cost = pickState.bets.length * periods * 2;
+  var totalPrize = 0;
+  var winBets = 0;
+  var levelCount = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
+  var detail = [];
+
+  pickState.bets.forEach(function (bet) {
+    var prize = 0;
+    var hits = [];
+    for (var i = 0; i < periods; i++) {
+      var d = drawData[i];
+      var fh = bet.fronts.filter(function (n) { return d.fronts.indexOf(n) !== -1; }).length;
+      var bh = bet.backs.filter(function (n) { return d.backs.indexOf(n) !== -1; }).length;
+      var p = prizeOf(fh, bh);
+      if (p) {
+        prize += p.money;
+        levelCount[p.level]++;
+        hits.push(d.period + ' ' + fh + '+' + bh + ' ' + p.name);
+      }
+    }
+    if (prize > 0) winBets++;
+    totalPrize += prize;
+    detail.push({ bet: bet, prize: prize, hits: hits });
+  });
+
+  var diff = totalPrize - cost;
+  var levelNames = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+  var html =
+    '<details class="verify-box">' +
+      '<summary>' +
+        '<span class="v-title">近 ' + periods + ' 期验算</span>' +
+        '<span class="v-inline">投入 ' + cost + ' · 中奖 ' + totalPrize.toFixed(0) +
+          ' · 盈亏 <b class="' + (diff >= 0 ? 'pos' : 'neg') + '">' + (diff >= 0 ? '+' : '') + diff.toFixed(0) + '</b> 元' +
+          ' · 中奖 <b>' + winBets + '/' + pickState.bets.length + '</b> 注</span>' +
+        '<span class="v-hint"></span>' +
+      '</summary>' +
+      '<div class="v-body">' +
+        '<div class="v-stats">' +
+          [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) {
+            return '<span class="v-lv">' + levelNames[n - 1] + '等奖 <em>' + levelCount[n] + '</em></span>';
+          }).join('') +
+        '</div>' +
+        detail.map(function (d, i) {
+          return '<div class="v-row">' +
+            '<span class="v-idx">' + (i + 1) + '</span>' +
+            betTextHtml(d.bet) +
+            '<span class="v-prize' + (d.prize > 0 ? ' win' : '') + '">' +
+              (d.prize > 0 ? '中 ' + d.prize.toFixed(0) + ' 元' : '未中奖') +
+            '</span>' +
+            (d.hits.length ? '<div class="v-hits">' + d.hits.join('，') + '</div>' : '') +
+          '</div>';
+        }).join('') +
+        '<div class="verify-empty">一、二等奖为浮动奖金，此处按 500 万 / 10 万估算；其余为官方固定奖金。</div>' +
+      '</div>' +
+    '</details>';
+
+  document.getElementById('verifyBox').innerHTML = html;
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    setTimeout(function () {
+      var el = document.querySelector('.verify-box');
+      if (!el) return;
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 60, behavior: 'smooth' });
+    }, 60);
+  }
+}
+
+function updatePickStatus() {
+  var el = document.getElementById('pickStatus');
+  if (!el) return;
+  if (drawData.length === 0) {
+    el.textContent = '开奖数据未加载';
+    el.className = 'data-status';
+  } else {
+    var d = drawData[0];
+    el.textContent = '数据截止 ' + d.period + '（' + (d.date || '—') + '）· 共 ' + drawData.length + ' 期';
+    el.className = 'data-status ok';
+  }
+}
+
+/* ==================== 初始化 ==================== */
+renderPickGrid();
+syncRatioInput();
+updatePickStatus();
+fetchData().catch(function () { /* 状态已在 fetchData 内提示 */ });
 </script>
 <script src="mobile.js"></script>
 </body>
