@@ -478,6 +478,9 @@ body {
   color: #fff;
 }
 .ratio-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
+/* 走势页的分区口径切换行 */
+.dist-scheme-row { margin-bottom: 12px; }
+.dist-scheme-tip { font-size: 12px; color: var(--fg-secondary); }
 
 .zone-grid {
   display: grid;
@@ -829,6 +832,15 @@ body {
     <span class="data-status" id="dataStatus">未加载数据</span>
   </div>
 
+  <div class="ratio-row dist-scheme-row">
+    <span>红球分区</span>
+    <span class="scheme-seg" id="schemeSegDist">
+      <button class="scheme-btn active" data-scheme="3" onclick="setZoneScheme('3')">三区</button>
+      <button class="scheme-btn" data-scheme="4" onclick="setZoneScheme('4')">四区</button>
+    </span>
+    <span class="dist-scheme-tip" id="distSchemeTip"></span>
+  </div>
+
   <div class="period-selector">
     <span>最近</span>
     <input type="number" id="recentN" value="30" min="1" max="100" class="period-input" placeholder="期数">
@@ -857,7 +869,7 @@ body {
 
       <div class="ratio-row">
         <span>红球分区</span>
-        <span class="scheme-seg" id="schemeSeg">
+        <span class="scheme-seg" id="schemeSegPick">
           <button class="scheme-btn active" data-scheme="3" onclick="setZoneScheme('3')">三区</button>
           <button class="scheme-btn" data-scheme="4" onclick="setZoneScheme('4')">四区</button>
         </span>
@@ -967,12 +979,13 @@ function renderRatioChips() {
 
 function updateSchemeTexts() {
   var sc = ZONE_SCHEMES[zoneScheme];
+  var rangeText = sc.zones.map(function (z) {
+    return pad(z.range[0]) + '-' + pad(z.range[1]);
+  }).join(' / ');
   var sub = document.getElementById('pickSub');
-  if (sub) {
-    sub.textContent = '红球' + sc.label + ' ' + sc.zones.map(function (z) {
-      return pad(z.range[0]) + '-' + pad(z.range[1]);
-    }).join(' / ') + ' · 蓝球不分区（01-16 任意选）';
-  }
+  if (sub) sub.textContent = '红球' + sc.label + ' ' + rangeText + ' · 蓝球不分区（01-16 任意选）';
+  var tip = document.getElementById('distSchemeTip');
+  if (tip) tip.textContent = '当前口径：' + sc.label + ' · ' + rangeText + ' · 走势按 ' + sc.zones.length + ' 组列展示';
   document.querySelectorAll('.scheme-btn').forEach(function (b) {
     b.classList.toggle('active', b.getAttribute('data-scheme') === zoneScheme);
   });
