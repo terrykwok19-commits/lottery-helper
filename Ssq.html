@@ -451,6 +451,33 @@ body {
   border-color: var(--gold);
   color: #fff;
 }
+/* 三区 / 四区 口径切换 */
+.scheme-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #e0e0e6;
+  border-radius: 999px;
+}
+.scheme-btn {
+  border: none;
+  background: transparent;
+  color: var(--fg-secondary);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+}
+.scheme-btn:hover:not(.active) { color: var(--gold); }
+.scheme-btn.active {
+  background: linear-gradient(135deg, var(--accent), #c62f47);
+  color: #fff;
+}
+.ratio-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
 
 .zone-grid {
   display: grid;
@@ -770,6 +797,12 @@ body {
   .zone-grid { grid-template-columns: 1fr; }
   .pick-row .ops { margin-left: 0; }
 }
+@media (max-width: 768px) {
+  /* 手机上区比 chip 单独占一行，避免把卡片撑宽 */
+  .ratio-row .ratio-chips { flex: 1 1 100%; order: 5; }
+  .ratio-row .chip-random { order: 6; margin-left: 0; }
+  .ratio-row .ratio-tip { order: 7; margin-left: 0; }
+}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e94560'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="mobile.css">
@@ -779,7 +812,7 @@ body {
 <div class="top-bar">
   <div>
     <h1>双色球走势与选号</h1>
-    <div class="sub">33选6+16选1 · 三区选号 · 走势分析</div>
+    <div class="sub">33选6+16选1 · 三区/四区选号 · 走势分析</div>
   </div>
 </div>
 
@@ -818,21 +851,20 @@ body {
   <div id="panelPick" class="tab-panel active">
     <div class="pick-card">
       <div class="pick-head">
-        <h3>分区选号 <span class="pick-sub">红球三区 · 蓝球不分区分（01-16 任意选）</span></h3>
+        <h3>分区选号 <span class="pick-sub" id="pickSub">红球三区 · 蓝球不分区（01-16 任意选）</span></h3>
         <span class="data-status" id="pickStatus">—</span>
       </div>
 
       <div class="ratio-row">
+        <span>红球分区</span>
+        <span class="scheme-seg" id="schemeSeg">
+          <button class="scheme-btn active" data-scheme="3" onclick="setZoneScheme('3')">三区</button>
+          <button class="scheme-btn" data-scheme="4" onclick="setZoneScheme('4')">四区</button>
+        </span>
         <span>红球区比</span>
         <input type="text" id="ratioInput" class="ratio-input" value="2:2:2" onchange="applyRatio(this.value, true)">
-        <button class="chip" data-ratio="2:2:2" onclick="applyRatio('2:2:2')">2:2:2</button>
-        <button class="chip" data-ratio="3:2:1" onclick="applyRatio('3:2:1')">3:2:1</button>
-        <button class="chip" data-ratio="2:3:1" onclick="applyRatio('2:3:1')">2:3:1</button>
-        <button class="chip" data-ratio="2:1:3" onclick="applyRatio('2:1:3')">2:1:3</button>
-        <button class="chip" data-ratio="1:2:3" onclick="applyRatio('1:2:3')">1:2:3</button>
-        <button class="chip" data-ratio="3:1:2" onclick="applyRatio('3:1:2')">3:1:2</button>
-        <button class="chip" data-ratio="1:3:2" onclick="applyRatio('1:3:2')">1:3:2</button>
-        <button class="chip" onclick="randomRatio()">随机区比</button>
+        <span class="ratio-chips" id="ratioChips"></span>
+        <button class="chip chip-random" onclick="randomRatio()">随机区比</button>
         <span class="ratio-tip">双击红球 / 蓝球 = 设为胆码</span>
       </div>
 
@@ -861,7 +893,7 @@ body {
       <div id="verifyBox"></div>
       <div id="pickSummary"></div>
       <div class="pick-result" id="pickResult">
-        <div class="pick-empty">设定区比后点「生成号码」，红球按三区分配，蓝球从 01-16 中抽取（不分区）</div>
+        <div class="pick-empty" id="pickEmpty">设定区比后点「生成号码」，红球按三区分配，蓝球从 01-16 中抽取（不分区）</div>
       </div>
     </div>
   </div><!-- /panelPick -->
@@ -871,18 +903,111 @@ body {
 <script>
 var drawData = [];
 
-var RED_ZONES = [
-  { id: 1, label: '第一区', range: [1, 11],  color: '#e94560' },
-  { id: 2, label: '第二区', range: [12, 22], color: '#ff6348' },
-  { id: 3, label: '第三区', range: [23, 33], color: '#ffa502' }
-];
+// ==================== 红球分区口径（三区 / 四区） ====================
+// 三区：01-11 / 12-22 / 23-33（33 正好三等分）
+// 四区：01-08 / 09-16 / 17-24 / 25-33（8-8-8-9，最后一个区多一码）
+var ZONE_SCHEMES = {
+  '3': {
+    label: '三区',
+    zones: [
+      { id: 1, label: '第一区', range: [1, 11],  color: '#e94560' },
+      { id: 2, label: '第二区', range: [12, 22], color: '#ff6348' },
+      { id: 3, label: '第三区', range: [23, 33], color: '#ffa502' }
+    ],
+    ratio: [2, 2, 2],
+    chips: ['2:2:2', '3:2:1', '2:3:1', '2:1:3', '1:2:3', '3:1:2', '1:3:2'],
+    random: [[2,2,2],[3,2,1],[2,3,1],[2,1,3],[1,2,3],[3,1,2],[1,3,2],[4,1,1],[1,4,1],[1,1,4]]
+  },
+  '4': {
+    label: '四区',
+    zones: [
+      { id: 1, label: '第一区', range: [1, 8],   color: '#e94560' },
+      { id: 2, label: '第二区', range: [9, 16],  color: '#ff6348' },
+      { id: 3, label: '第三区', range: [17, 24], color: '#ffa502' },
+      { id: 4, label: '第四区', range: [25, 33], color: '#6c5ce7' }
+    ],
+    ratio: [2, 2, 1, 1],
+    chips: ['2:2:1:1', '2:1:1:2', '1:2:1:2', '1:1:2:2', '2:1:2:1', '1:2:2:1', '3:1:1:1', '1:1:1:3'],
+    random: [[2,2,1,1],[2,1,1,2],[1,2,1,2],[1,1,2,2],[2,1,2,1],[1,2,2,1],[3,1,1,1],[1,1,1,3],
+             [2,2,0,2],[2,0,2,2],[0,2,2,2],[2,2,2,0],[1,1,0,4],[1,0,1,4]]
+  }
+};
+var zoneScheme = '3';
+var RED_ZONES = ZONE_SCHEMES['3'].zones;   // setZoneScheme 会整体替换
+var PICK_ZONES = [];
 
 var BLUE_ZONE = { id: 4, label: '蓝球区', range: [1, 16], color: '#1e90ff' };
 
-function getRedZoneCounts(redNums) {
-  return RED_ZONES.map(function(z) {
-    return redNums.filter(function(n) { return n >= z.range[0] && n <= z.range[1]; }).length;
+var CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
+
+function zoneCountsFor(redNums, schemeKey) {
+  var zones = ZONE_SCHEMES[schemeKey || zoneScheme].zones;
+  return zones.map(function (z) {
+    return redNums.filter(function (n) { return n >= z.range[0] && n <= z.range[1]; }).length;
   });
+}
+
+function getRedZoneCounts(redNums) {
+  return zoneCountsFor(redNums, zoneScheme);
+}
+
+function syncPickZones() {
+  PICK_ZONES = ZONE_SCHEMES[zoneScheme].zones.map(function (z) {
+    return { label: '红球' + CN_NUM[z.id - 1] + '区', range: z.range, color: z.color };
+  });
+}
+
+function renderRatioChips() {
+  var wrap = document.getElementById('ratioChips');
+  if (!wrap) return;
+  wrap.innerHTML = ZONE_SCHEMES[zoneScheme].chips.map(function (r) {
+    return '<button class="chip" data-ratio="' + r + '" onclick="applyRatio(\'' + r + '\')">' + r + '</button>';
+  }).join('');
+}
+
+function updateSchemeTexts() {
+  var sc = ZONE_SCHEMES[zoneScheme];
+  var sub = document.getElementById('pickSub');
+  if (sub) {
+    sub.textContent = '红球' + sc.label + ' ' + sc.zones.map(function (z) {
+      return pad(z.range[0]) + '-' + pad(z.range[1]);
+    }).join(' / ') + ' · 蓝球不分区（01-16 任意选）';
+  }
+  document.querySelectorAll('.scheme-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-scheme') === zoneScheme);
+  });
+  var empty = document.getElementById('pickEmpty');
+  if (empty) empty.textContent = pickEmptyText();
+}
+
+function pickEmptyText() {
+  return '设定区比后点「生成号码」，红球按' + ZONE_SCHEMES[zoneScheme].label +
+    '分配，蓝球从 01-16 中抽取（不分区）';
+}
+
+function pickEmptyHtml() {
+  return '<div class="pick-empty">' + pickEmptyText() + '</div>';
+}
+
+function setZoneScheme(key, skipRender) {
+  if (!ZONE_SCHEMES[key]) return;
+  zoneScheme = key;
+  RED_ZONES = ZONE_SCHEMES[key].zones;
+  syncPickZones();
+  pickState.counts = ZONE_SCHEMES[key].ratio.slice();
+
+  renderRatioChips();
+  updateSchemeTexts();
+  try { localStorage.setItem('ssqZoneScheme', key); } catch (e) {}
+
+  drawData.forEach(function (d) { d.zoneCounts = getRedZoneCounts(d.reds); });
+  if (skipRender) return;
+
+  renderLatestDraw();
+  buildDistribution();
+  renderPickGrid();
+  syncRatioInput();
+  if (pickState.bets.length) renderPickResults();
 }
 
 var RED_KEYS = ['one','two','three','four','five','six'];
@@ -908,14 +1033,15 @@ function downloadDataTxt() {
   var data = drawData.slice().reverse();
   var lines = [];
   lines.push('双色球开奖数据');
-  lines.push('期号\t日期\t红球\t蓝球\t区比');
+  lines.push('期号\t日期\t红球\t蓝球\t区比(三区)\t区比(四区)');
   data.forEach(function(item) {
     lines.push(
       item.period + '\t' +
       item.date + '\t' +
       item.reds.map(function(n) { return String(n).padStart(2, '0'); }).join(' ') + '\t' +
       item.blues.map(function(n) { return String(n).padStart(2, '0'); }).join(' ') + '\t' +
-      item.zoneCounts.join(':')
+      zoneCountsFor(item.reds, '3').join(':') + '\t' +
+      zoneCountsFor(item.reds, '4').join(':')
     );
   });
   var blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
@@ -992,7 +1118,7 @@ function renderLatestDraw() {
   document.getElementById('drawInfo').innerHTML =
     '<span>期数: <strong>' + item.period + '</strong></span>' +
     '<span>日期: <strong>' + item.date + '</strong></span>' +
-    '<span>红球区比: <strong>' + item.zoneCounts.join(':') + '</strong></span>';
+    '<span>红球区比（' + ZONE_SCHEMES[zoneScheme].label + '）: <strong>' + item.zoneCounts.join(':') + '</strong></span>';
 
   var ballsHtml = '';
   item.reds.forEach(function(n) {
@@ -1104,11 +1230,11 @@ function buildDistribution() {
   statDiv.innerHTML =
     '<table class="dist-table">' +
       '<thead>' +
-        '<tr><th colspan="4" style="color:#e53935;font-size:10px;">分区统计</th></tr>' +
+        '<tr><th colspan="' + (RED_ZONES.length + 1) + '" style="color:#e53935;font-size:10px;">分区统计</th></tr>' +
         '<tr>' +
-          '<th style="color:#e94560;">一区</th>' +
-          '<th style="color:#ff6348;">二区</th>' +
-          '<th style="color:#ffa502;">三区</th>' +
+          RED_ZONES.map(function(z) {
+            return '<th style="color:' + z.color + ';">' + CN_NUM[z.id - 1] + '区</th>';
+          }).join('') +
           '<th style="color:#1e90ff;">蓝球</th>' +
         '</tr>' +
       '</thead>' +
@@ -1223,15 +1349,10 @@ function switchTab(tab) {
 }
 
 // ==================== 分区选号 ====================
-var PICK_ZONES = [
-  { label: '红球一区', range: [1, 11], color: '#e94560' },
-  { label: '红球二区', range: [12, 22], color: '#ff6348' },
-  { label: '红球三区', range: [23, 33], color: '#ffa502' }
-];
 var PICK_BLUE = { label: '蓝球区', range: [1, 16], color: '#1e88ff' };
 
 var pickState = {
-  counts: [2, 2, 2],
+  counts: ZONE_SCHEMES['3'].ratio.slice(),
   sel: new Set(),     // 自选红球
   dan: new Set(),     // 红球胆码
   blues: new Set(),   // 蓝球自选
@@ -1446,24 +1567,29 @@ function syncRatioInput() {
 
 function applyRatio(str, fromInput) {
   var parts = String(str).split(/[:：\s,，]+/).filter(function (x) { return x !== ''; });
-  if (parts.length !== 3) { alert('区比格式应为 2:2:2 这样的三组数字'); return; }
+  var need = PICK_ZONES.length;
+  var sample = PICK_ZONES.map(function () { return '2'; }).join(':');
+  if (parts.length !== need) {
+    alert('区比格式应为 ' + sample + ' 这样的 ' + need + ' 组数字（当前是' + ZONE_SCHEMES[zoneScheme].label + '口径）');
+    return;
+  }
   var arr = parts.map(function (x) { return parseInt(x, 10); });
   if (arr.some(function (x) { return isNaN(x) || x < 0 || x > 6; })) {
     alert('每区个数需在 0-6 之间');
     return;
   }
   if (arr.reduce(function (a, b) { return a + b; }, 0) !== 6) {
-    alert('三区个数合计必须等于 6（当前 ' + arr.join(':') + '）');
+    alert('各区个数合计必须等于 6（当前 ' + arr.join(':') + '）');
     return;
   }
-  for (var i = 0; i < 3; i++) {
+  for (var i = 0; i < need; i++) {
     if (arr[i] < countDanInZone(i)) {
       alert('第' + (i + 1) + '区已有 ' + countDanInZone(i) + ' 个胆码，该区个数不能小于它');
       return;
     }
   }
   pickState.counts = arr;
-  for (var j = 0; j < 3; j++) {
+  for (var j = 0; j < need; j++) {
     var el = document.getElementById('pcount-' + j);
     if (el) el.textContent = arr[j];
   }
@@ -1472,16 +1598,21 @@ function applyRatio(str, fromInput) {
 }
 
 function randomRatio() {
-  // 双色球常见形态：三区都有号，且不会过于集中
-  var options = [[2,2,2],[3,2,1],[2,3,1],[2,1,3],[1,2,3],[3,1,2],[1,3,2],[4,1,1],[1,4,1],[1,1,4]];
-  var pick;
-  do {
-    pick = options[Math.floor(Math.random() * options.length)];
-    var ok = true;
-    for (var i = 0; i < 3; i++) if (pick[i] < countDanInZone(i)) ok = false;
-  } while (!ok);
-  pickState.counts = pick.slice();
-  for (var j = 0; j < 3; j++) {
+  // 从当前口径的常见形态里抽，避开与胆码冲突的组合
+  var options = ZONE_SCHEMES[zoneScheme].random;
+  var feasible = options.filter(function (opt) {
+    for (var i = 0; i < opt.length; i++) {
+      if (opt[i] < countDanInZone(i)) return false;
+    }
+    return true;
+  });
+  if (feasible.length === 0) {
+    alert('胆码数量已超过所选形态，请先减少胆码或手动设区比');
+    return;
+  }
+  var pick = feasible[Math.floor(Math.random() * feasible.length)].slice();
+  pickState.counts = pick;
+  for (var j = 0; j < pick.length; j++) {
     var el = document.getElementById('pcount-' + j);
     if (el) el.textContent = pick[j];
   }
@@ -1496,6 +1627,12 @@ function generatePick(oneBet) {
   }
   var sum = pickState.counts.reduce(function (a, b) { return a + b; }, 0);
   if (sum !== 6) { alert('红球区比合计必须等于 6（当前 ' + pickState.counts.join(':') + '）'); return; }
+  for (var di = 0; di < PICK_ZONES.length; di++) {
+    if (pickState.counts[di] < countDanInZone(di)) {
+      alert('第' + (di + 1) + '区已有 ' + countDanInZone(di) + ' 个胆码，该区个数不能小于它');
+      return;
+    }
+  }
 
   var strategy = document.getElementById('pickStrategy').value;
   var total = oneBet ? 1 : clamp(parseInt(document.getElementById('pickCount').value, 10) || 5, 1, 50);
@@ -1617,7 +1754,7 @@ function renderPickResults() {
   var sumBox = document.getElementById('pickSummary');
   if (!box) return;
   if (!pickState.bets.length) {
-    box.innerHTML = '<div class="pick-empty">设定区比后点「生成号码」，红球按三区分配，蓝球从 01-16 中抽取（不分区）</div>';
+    box.innerHTML = pickEmptyHtml();
     if (sumBox) sumBox.innerHTML = '';
     return;
   }
@@ -1849,6 +1986,11 @@ function updatePickStatus() {
 
 
 // ==================== 初始化 ====================
+// 恢复上次用的分区口径（默认三区）
+var savedScheme = '3';
+try { savedScheme = localStorage.getItem('ssqZoneScheme') || '3'; } catch (e) {}
+setZoneScheme(ZONE_SCHEMES[savedScheme] ? savedScheme : '3', true);
+
 renderPickGrid();
 syncRatioInput();
 updatePickStatus();
