@@ -835,8 +835,8 @@ body {
   <div class="ratio-row dist-scheme-row">
     <span>红球分区</span>
     <span class="scheme-seg" id="schemeSegDist">
-      <button class="scheme-btn active" data-scheme="3" onclick="setZoneScheme('3')">三区</button>
-      <button class="scheme-btn" data-scheme="4" onclick="setZoneScheme('4')">四区</button>
+      <button class="scheme-btn active" data-scheme="3" onclick="setDistScheme('3')">三区</button>
+      <button class="scheme-btn" data-scheme="4" onclick="setDistScheme('4')">四区</button>
     </span>
     <span class="dist-scheme-tip" id="distSchemeTip"></span>
   </div>
@@ -944,7 +944,8 @@ var ZONE_SCHEMES = {
              [2,2,0,2],[2,0,2,2],[0,2,2,2],[2,2,2,0],[1,1,0,4],[1,0,1,4]]
   }
 };
-var zoneScheme = '3';
+var zoneScheme = '3';        // 选号页口径
+var distZoneScheme = '3';    // 走势页口径（与选号页独立）
 var RED_ZONES = ZONE_SCHEMES['3'].zones;   // setZoneScheme 会整体替换
 var PICK_ZONES = [];
 
@@ -984,13 +985,38 @@ function updateSchemeTexts() {
   }).join(' / ');
   var sub = document.getElementById('pickSub');
   if (sub) sub.textContent = '红球' + sc.label + ' ' + rangeText + ' · 蓝球不分区（01-16 任意选）';
-  var tip = document.getElementById('distSchemeTip');
-  if (tip) tip.textContent = '当前口径：' + sc.label + ' · ' + rangeText + ' · 走势按 ' + sc.zones.length + ' 组列展示';
-  document.querySelectorAll('.scheme-btn').forEach(function (b) {
+  document.querySelectorAll('#schemeSegPick .scheme-btn').forEach(function (b) {
     b.classList.toggle('active', b.getAttribute('data-scheme') === zoneScheme);
   });
   var empty = document.getElementById('pickEmpty');
   if (empty) empty.textContent = pickEmptyText();
+}
+
+// ---------- 走势页口径（与选号页互不影响） ----------
+function distZones() {
+  return ZONE_SCHEMES[distZoneScheme].zones;
+}
+
+function updateDistSchemeTexts() {
+  var sc = ZONE_SCHEMES[distZoneScheme];
+  var rangeText = sc.zones.map(function (z) {
+    return pad(z.range[0]) + '-' + pad(z.range[1]);
+  }).join(' / ');
+  var tip = document.getElementById('distSchemeTip');
+  if (tip) tip.textContent = '当前口径：' + sc.label + ' · ' + rangeText + ' · 走势按 ' + sc.zones.length + ' 组列展示';
+  document.querySelectorAll('#schemeSegDist .scheme-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-scheme') === distZoneScheme);
+  });
+}
+
+function setDistScheme(key, skipRender) {
+  if (!ZONE_SCHEMES[key]) return;
+  distZoneScheme = key;
+  try { localStorage.setItem('ssqDistZone', key); } catch (e) {}
+  updateDistSchemeTexts();
+  if (skipRender) return;
+  renderLatestDraw();
+  buildDistribution();
 }
 
 function pickEmptyText() {
@@ -1016,8 +1042,7 @@ function setZoneScheme(key, skipRender) {
   drawData.forEach(function (d) { d.zoneCounts = getRedZoneCounts(d.reds); });
   if (skipRender) return;
 
-  renderLatestDraw();
-  buildDistribution();
+  // 走势页是独立口径，这里不重绘走势表
   renderPickGrid();
   syncRatioInput();
   if (pickState.bets.length) renderPickResults();
@@ -1131,7 +1156,7 @@ function renderLatestDraw() {
   document.getElementById('drawInfo').innerHTML =
     '<span>期数: <strong>' + item.period + '</strong></span>' +
     '<span>日期: <strong>' + item.date + '</strong></span>' +
-    '<span>红球区比（' + ZONE_SCHEMES[zoneScheme].label + '）: <strong>' + item.zoneCounts.join(':') + '</strong></span>';
+    '<span>红球区比（' + ZONE_SCHEMES[distZoneScheme].label + '）: <strong>' + zoneCountsFor(item.reds, distZoneScheme).join(':') + '</strong></span>';
 
   var ballsHtml = '';
   item.reds.forEach(function(n) {
@@ -1225,7 +1250,7 @@ function buildDistribution() {
   var statTbody = '';
   dataSlice.forEach(function(d) {
     var rowHtml = '';
-    d.zoneCounts.forEach(function(c) {
+    zoneCountsFor(d.reds, distZoneScheme).forEach(function(c) {
       if (c >= 3) {
         rowHtml += '<td><span class="dist-stat-ball">' + c + '</span></td>';
       } else {
@@ -1243,9 +1268,9 @@ function buildDistribution() {
   statDiv.innerHTML =
     '<table class="dist-table">' +
       '<thead>' +
-        '<tr><th colspan="' + (RED_ZONES.length + 1) + '" style="color:#e53935;font-size:10px;">分区统计</th></tr>' +
+        '<tr><th colspan="' + (distZones().length + 1) + '" style="color:#e53935;font-size:10px;">分区统计</th></tr>' +
         '<tr>' +
-          RED_ZONES.map(function(z) {
+          distZones().map(function(z) {
             return '<th style="color:' + z.color + ';">' + CN_NUM[z.id - 1] + '区</th>';
           }).join('') +
           '<th style="color:#1e90ff;">蓝球</th>' +
@@ -1259,7 +1284,7 @@ function buildDistribution() {
   var zonesDiv = document.createElement('div');
   zonesDiv.className = 'dist-zones-row';
 
-  RED_ZONES.forEach(function(zone) {
+  distZones().forEach(function(zone) {
     var zoneDiv = document.createElement('div');
     zoneDiv.className = 'dist-zone-col';
 
@@ -1999,9 +2024,14 @@ function updatePickStatus() {
 
 
 // ==================== 初始化 ====================
-// 恢复上次用的分区口径（默认三区）
+// 选号页与走势页各自记口径，默认都是三区
 var savedScheme = '3';
-try { savedScheme = localStorage.getItem('ssqZoneScheme') || '3'; } catch (e) {}
+var savedDistScheme = '3';
+try {
+  savedScheme = localStorage.getItem('ssqZoneScheme') || '3';
+  savedDistScheme = localStorage.getItem('ssqDistZone') || '3';
+} catch (e) {}
+setDistScheme(ZONE_SCHEMES[savedDistScheme] ? savedDistScheme : '3', true);
 setZoneScheme(ZONE_SCHEMES[savedScheme] ? savedScheme : '3', true);
 
 renderPickGrid();
