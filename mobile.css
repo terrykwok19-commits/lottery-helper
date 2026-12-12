@@ -253,7 +253,8 @@ button, .tab-btn, .ball, .chip, a, select, .mini-ball {
   }
   body.page-pick .pick-count-wrap input { width: 76px; min-height: 44px; text-align: center; }
   body.page-pick .pick-actions .btn { min-height: 44px; font-size: 14px; padding: 10px 12px; }
-  body.page-pick .btn-clear-pick { order: 3; }
+  body.page-pick .btn-clear-pick { order: 2; grid-column: 2; }
+  body.page-pick .btn-clear-bets { order: 3; grid-column: 1 / -1; min-height: 40px !important; font-size: 13px !important; }
   body.page-pick .pick-actions .btn-primary {
     order: 4;
     grid-column: 1 / -1;

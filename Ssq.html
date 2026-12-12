@@ -895,7 +895,8 @@ body {
         </div>
         <button class="btn btn-primary" onclick="generatePick()">生成号码</button>
         <button class="btn btn-gold" onclick="generatePick(true)">机选一注</button>
-        <button class="btn btn-plain btn-clear-pick" onclick="clearPick()">清空</button>
+        <button class="btn btn-plain btn-clear-pick" onclick="clearSelection()" title="只清掉球上的自选与胆码，保留已生成的号码">清空选号</button>
+        <button class="btn btn-plain btn-clear-bets" onclick="clearBets()" title="只清掉已生成的号码与验算，保留球上的选号状态">清空号码</button>
         <button class="btn btn-plain btn-copy-all" onclick="copyAllBets()">复制全部</button>
         <button class="btn btn-blue btn-verify-pick" onclick="verifyPick()">历史验算</button>
         <button class="btn btn-blue btn-dl-pick" onclick="downloadPick()">下载TXT</button>
@@ -1912,16 +1913,24 @@ function showCopyManual(text) {
   });
 }
 
-function clearPick() {
+// 清空选号：只清掉球上的自选/胆码，已生成的号码保留
+function clearSelection() {
   pickState.sel.clear();
   pickState.dan.clear();
   pickState.blues.clear();
   pickState.blueDan.clear();
-  pickState.bets = [];
   renderPickGrid();
+  toast('已清空选号');
+}
+
+// 清空号码：只清掉生成结果（含汇总与验算），球上的选号状态保留
+function clearBets() {
+  if (!pickState.bets.length) { toast('还没有生成号码'); return; }
+  pickState.bets = [];
   renderPickResults();
   document.getElementById('pickSummary').innerHTML = '';
   document.getElementById('verifyBox').innerHTML = '';
+  toast('已清空生成号码');
 }
 
 function downloadPick() {
