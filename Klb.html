@@ -1647,6 +1647,65 @@ body {
   font-family: inherit;
   cursor: pointer;
 }
+
+/* ---------- 奖金计算器 ---------- */
+.calc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--fg-secondary);
+}
+.calc-row label { font-size: 12px; white-space: nowrap; }
+.calc-num {
+  width: 68px;
+  padding: 6px 8px;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  font-family: inherit;
+  background: #fff;
+  color: var(--fg-primary);
+}
+.calc-num:disabled { background: var(--bg-dark); color: var(--fg-secondary); }
+.calc-tip { font-size: 12px; color: var(--fg-secondary); }
+.calc-run {
+  padding: 10px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.calc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.calc-table th,
+.calc-table td { padding: 7px 8px; border-bottom: 1px dashed var(--bg-light); text-align: right; }
+.calc-table th:first-child,
+.calc-table td:first-child { text-align: left; }
+.calc-table thead th { font-size: 12px; font-weight: 600; color: var(--fg-secondary); }
+.calc-table tbody tr:last-child td { border-bottom: none; }
+.calc-balls { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.calc-ball {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 13px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.calc-ball.miss { background: var(--bg-light); color: var(--fg-secondary); }
+.calc-empty { padding: 14px 4px; color: var(--fg-secondary); font-size: 13px; }
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23e94560'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="mobile.css">
@@ -1670,6 +1729,7 @@ body {
     <button class="tab-btn" onclick="switchTab('dist10')">10区分布</button>
     <button class="tab-btn" onclick="switchTab('tail')">尾号走势</button>
     <button class="tab-btn" onclick="switchTab('verify')">模拟验算</button>
+    <button class="tab-btn" onclick="switchTab('calc')">奖金计算器</button>
   </div>
 
   <!-- ========== 选号面板 ========== -->
@@ -1977,6 +2037,88 @@ body {
         <span style="font-size:13px;color:var(--gold);cursor:pointer;" onclick="showVerifyHelp()">帮助</span>
       </div>
       <div id="verifyResult" class="verify-result-empty">请输入号码并点击"验算"按钮查看结果</div>
+    </div>
+  </div>
+
+  <!-- ========== 奖金计算器面板 ========== -->
+  <div id="calcPanel" class="tab-panel">
+    <div class="verify-card">
+      <div class="verify-header">
+        <h3><span class="verify-title-bar" style="background:var(--gold);"></span>奖金计算器
+          <span class="verify-sub">按注数逐奖级算奖金，也能直接选期号自动数命中</span></h3>
+        <span style="font-size:13px;color:var(--gold);cursor:pointer;" onclick="showCalcHelp()">帮助</span>
+      </div>
+
+      <div class="verify-mode-tabs">
+        <button class="verify-mode-btn active" onclick="setCalcMode('multiple',this)">复式投注</button>
+        <button class="verify-mode-btn" onclick="setCalcMode('dantuo',this)">胆拖投注</button>
+      </div>
+
+      <div class="calc-row">
+        <label>玩法</label>
+        <select id="calcPlayType" class="verify-select" onchange="calcSyncInputs();calcPrizeNow();">
+          <option value="1">选一</option>
+          <option value="2">选二</option>
+          <option value="3">选三</option>
+          <option value="4">选四</option>
+          <option value="5">选五</option>
+          <option value="6">选六</option>
+          <option value="7">选七</option>
+          <option value="8">选八</option>
+          <option value="9">选九</option>
+          <option value="10" selected>选十</option>
+        </select>
+        <label>期号</label>
+        <select id="calcPeriod" class="verify-select" onchange="calcOnPeriodChange()">
+          <option value="">手动填命中数</option>
+        </select>
+      </div>
+
+      <div class="calc-row" id="calcMultipleRow">
+        <label>投注个数</label>
+        <input type="number" id="calcM" class="calc-num" min="1" max="20" value="10" oninput="calcPrizeNow()">
+        <label>命中个数</label>
+        <input type="number" id="calcHits" class="calc-num" min="0" max="20" value="0" oninput="calcPrizeNow()">
+        <span class="calc-tip" id="calcMultipleTip"></span>
+      </div>
+
+      <div class="calc-row" id="calcDantuoRow" style="display:none;">
+        <label>胆码个数</label>
+        <input type="number" id="calcD" class="calc-num" min="1" max="9" value="2" oninput="calcPrizeNow()">
+        <label>拖码个数</label>
+        <input type="number" id="calcT" class="calc-num" min="1" max="20" value="8" oninput="calcPrizeNow()">
+        <label>胆中</label>
+        <input type="number" id="calcDanHit" class="calc-num" min="0" max="9" value="0" oninput="calcPrizeNow()">
+        <label>拖中</label>
+        <input type="number" id="calcTuoHit" class="calc-num" min="0" max="20" value="0" oninput="calcPrizeNow()">
+      </div>
+
+      <div id="calcNumsWrap" style="margin-top:10px;">
+        <textarea id="calcNums" class="verify-textarea" style="min-height:96px;" placeholder="可选：填号码（空格或逗号分隔），填了自动同步个数与命中&#10;例：01 05 12 23 34 41 55 62 71 08 19 27" oninput="calcSyncInputs();calcPrizeNow();"></textarea>
+      </div>
+      <div id="calcDanWrap" style="margin-top:10px;display:none;">
+        <textarea id="calcDan" class="verify-textarea" style="min-height:70px;" placeholder="可选：填胆码，例如 01 05 12" oninput="calcSyncInputs();calcPrizeNow();"></textarea>
+      </div>
+      <div id="calcTuoWrap" style="margin-top:8px;display:none;">
+        <textarea id="calcTuo" class="verify-textarea" style="min-height:70px;" placeholder="可选：填拖码，例如 23 34 41 55 62 71 08 19" oninput="calcSyncInputs();calcPrizeNow();"></textarea>
+      </div>
+
+      <div class="verify-toolbar">
+        <div class="verify-toolbar-left">
+          <button class="btn-icon" onclick="calcClear()"><span class="icon">🗑</span> 清空</button>
+        </div>
+        <div class="verify-toolbar-right">
+          <button class="btn-generate calc-run" onclick="calcPrizeNow()"><span>计算奖金</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="verify-card">
+      <div class="verify-header">
+        <h3><span class="verify-title-bar"></span>计算结果</h3>
+        <span class="calc-tip">投入 2 元/注，奖金按当前玩法奖级表计算</span>
+      </div>
+      <div id="calcResult" class="verify-result-empty">选玩法、填投注个数与命中个数（或直接选期号）就能算出各奖级注数与奖金</div>
     </div>
   </div>
 </div>
@@ -3540,6 +3682,7 @@ async function fetchData(limit, forceFresh) {
     buildDistribution10();
     buildTailTables();
     simUpdateCounts();
+    calcRefreshPeriods();
   } catch (e) {
     console.error('获取数据失败:', e.message);
     // 尝试本地缓存
@@ -3553,6 +3696,7 @@ async function fetchData(limit, forceFresh) {
         buildDistribution4();
         buildDistribution10();
         buildTailTables();
+        calcRefreshPeriods();
         return;
       } catch (e2) { /* ignore */ }
     }
@@ -3649,6 +3793,7 @@ function switchTab(tab) {
   document.getElementById('dist10Panel').classList.toggle('active', tab === 'dist10');
   document.getElementById('tailPanel').classList.toggle('active', tab === 'tail');
   document.getElementById('verifyPanel').classList.toggle('active', tab === 'verify');
+  document.getElementById('calcPanel').classList.toggle('active', tab === 'calc');
 
   if (tab === 'sim') {
     if (drawData.length === 0) {
@@ -3732,6 +3877,17 @@ function switchTab(tab) {
       document.getElementById('verifyStatus').className = 'data-status ok';
     }
     if (drawData.length === 0) fetchData();
+  }
+
+  if (tab === 'calc') {
+    if (drawData.length === 0) {
+      if (cached) {
+        try { drawData = JSON.parse(cached); } catch (e) {}
+      }
+    }
+    calcRefreshPeriods();
+    if (drawData.length === 0) fetchData();
+    else calcPrizeNow();
   }
 }
 
@@ -4239,6 +4395,276 @@ function updatePrizeInfo() {
     }
   });
   document.getElementById('prizeInfo').innerHTML = html;
+}
+
+// ==================== 奖金计算器 ====================
+let calcMode = 'multiple';   // 'multiple' 复式（含单式） | 'dantuo' 胆拖
+
+function calcParseNums(str) {
+  return [...new Set(String(str || '').split(/[\s,，、|]+/).map(s => parseInt(s, 10)).filter(n => !isNaN(n) && n >= 1 && n <= 80))].sort((a, b) => a - b);
+}
+
+function calcReadInt(id, min, max, fallback) {
+  const el = document.getElementById(id);
+  if (!el) return fallback;
+  let v = parseInt(el.value, 10);
+  if (isNaN(v)) v = fallback;
+  v = Math.max(min, Math.min(max, v));
+  el.value = v;
+  return v;
+}
+
+function calcShowTip(msg, cls) {
+  const out = document.getElementById('calcResult');
+  if (!out) return;
+  out.className = cls || 'verify-result-empty';
+  out.innerHTML = msg;
+}
+
+// 奖金金额：小于 1 万按元，上万按万，上亿按亿，去尾零
+function calcMoney(n) {
+  if (!isFinite(n)) n = 0;
+  const trim = (s) => s.replace(/\.?0+$/, '');
+  if (Math.abs(n) >= 100000000) return trim((n / 100000000).toFixed(2)) + '亿';
+  if (Math.abs(n) >= 10000) return trim((n / 10000).toFixed(2)) + '万';
+  return n.toFixed(n % 1 === 0 ? 0 : 2) + '元';
+}
+
+function calcRefreshPeriods() {
+  const sel = document.getElementById('calcPeriod');
+  if (!sel) return;
+  const cur = sel.value;
+  let html = '<option value="">手动填命中数</option>';
+  drawData.forEach(d => {
+    html += `<option value="${d.period}">${d.period}${d.date ? '（' + d.date + '）' : ''}</option>`;
+  });
+  sel.innerHTML = html;
+  sel.value = drawData.some(d => d.period === cur) ? cur : '';
+  calcOnPeriodChange();
+}
+
+function calcOnPeriodChange() {
+  const on = !!document.getElementById('calcPeriod').value;
+  ['calcHits', 'calcDanHit', 'calcTuoHit'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = on;
+  });
+  calcSyncInputs();
+  calcPrizeNow();
+}
+
+function setCalcMode(mode, btn) {
+  calcMode = mode;
+  document.querySelectorAll('#calcPanel .verify-mode-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const isDan = mode === 'dantuo';
+  document.getElementById('calcMultipleRow').style.display = isDan ? 'none' : '';
+  document.getElementById('calcDantuoRow').style.display = isDan ? '' : 'none';
+  document.getElementById('calcNumsWrap').style.display = isDan ? 'none' : '';
+  document.getElementById('calcDanWrap').style.display = isDan ? '' : 'none';
+  document.getElementById('calcTuoWrap').style.display = isDan ? '' : 'none';
+  calcSyncInputs();
+  calcPrizeNow();
+}
+
+// 填了号码时，个数/命中输入框跟着自动同步并锁住
+function calcSyncInputs() {
+  const type = parseInt(document.getElementById('calcPlayType').value, 10) || 10;
+  const hasPeriod = !!document.getElementById('calcPeriod').value;
+  const nums = calcParseNums(document.getElementById('calcNums').value);
+  const dan = calcParseNums(document.getElementById('calcDan').value);
+  const tuo = calcParseNums(document.getElementById('calcTuo').value).filter(n => dan.indexOf(n) === -1);
+
+  if (calcMode === 'multiple') {
+    const elM = document.getElementById('calcM');
+    const elH = document.getElementById('calcHits');
+    if (nums.length) {
+      elM.value = nums.length;
+      elM.disabled = true;
+      elH.disabled = hasPeriod;
+      const c = nums.length >= type ? simCombination(nums.length, type) : 0;
+      document.getElementById('calcMultipleTip').textContent = nums.length >= type
+        ? `复式 ${nums.length} 码 → ${c} 注（${c * 2} 元）`
+        : `号码不足 ${type} 个`;
+    } else {
+      elM.disabled = false;
+      elH.disabled = hasPeriod;
+      document.getElementById('calcMultipleTip').textContent = '';
+    }
+  } else {
+    const elD = document.getElementById('calcD');
+    const elT = document.getElementById('calcT');
+    if (dan.length) { elD.value = dan.length; elD.disabled = true; } else { elD.disabled = false; }
+    if (tuo.length) { elT.value = tuo.length; elT.disabled = true; } else { elT.disabled = false; }
+  }
+}
+
+function calcHitBalls(list, drawSet, isDan) {
+  if (!list.length) return '';
+  return '<div class="calc-balls">' + list.map(n => {
+    const hit = drawSet ? drawSet.has(n) : null;
+    const cls = 'calc-ball' + (hit === false ? ' miss' : '');
+    const style = (isDan && hit) ? ' style="background:var(--gold);"' : '';
+    return `<span class="${cls}"${style}>${String(n).padStart(2, '0')}</span>`;
+  }).join('') + '</div>';
+}
+
+function calcPrizeNow() {
+  const outEl = document.getElementById('calcResult');
+  if (!outEl) return;
+
+  const type = parseInt(document.getElementById('calcPlayType').value, 10) || 10;
+  const rule = PRIZE_RULES[type] || PRIZE_RULES[10];
+  const periodVal = document.getElementById('calcPeriod').value;
+  const draw = periodVal ? drawData.find(d => d.period === periodVal) : null;
+  const drawSet = draw ? new Set(draw.numbers) : null;
+
+  const nums = calcParseNums(document.getElementById('calcNums').value);
+  const dan = calcParseNums(document.getElementById('calcDan').value);
+  const tuo = calcParseNums(document.getElementById('calcTuo').value).filter(n => dan.indexOf(n) === -1);
+
+  if (draw && ((calcMode === 'multiple' && !nums.length) || (calcMode === 'dantuo' && (!dan.length || !tuo.length)))) {
+    calcShowTip(`已选第 ${draw.period} 期：要自动数命中，请把号码填进来（复式填号码、胆拖填胆码和拖码）；或者把「期号」改回「手动填命中数」按个数试算。`);
+    return;
+  }
+
+  let bets = 0, rows = [], hitsLabel = '', ballsHtml = '', betLabel = '', hitDetail = '';
+
+  if (calcMode === 'multiple') {
+    const M = nums.length ? nums.length : calcReadInt('calcM', 1, 20, type);
+    if (M < type) {
+      calcShowTip(`当前是${rule.name}玩法，投注个数至少要 ${type} 个（现在 ${M} 个）`);
+      return;
+    }
+    bets = simCombination(M, type);
+    betLabel = M === type ? `单式 1 注` : `复式 ${M} 码 → ${bets} 注`;
+
+    let m;
+    if (draw && nums.length) {
+      m = nums.filter(n => drawSet.has(n)).length;
+      document.getElementById('calcHits').value = m;
+    } else {
+      m = calcReadInt('calcHits', 0, M, 0);
+    }
+    hitsLabel = `${m} / ${M}`;
+
+    for (let j = 0; j <= type; j++) {
+      if (m < j || M - m < type - j) continue;
+      const cnt = simCombination(m, j) * simCombination(M - m, type - j);
+      if (!cnt) continue;
+      rows.push({ hits: j, count: cnt, unit: rule.prizes[j] || 0 });
+    }
+    if (nums.length) {
+      ballsHtml = calcHitBalls(nums, drawSet, false);
+      if (draw) hitDetail = nums.filter(n => drawSet.has(n)).map(n => String(n).padStart(2, '0')).join(' ');
+    }
+  } else {
+    const d = dan.length ? dan.length : calcReadInt('calcD', 1, 9, 2);
+    const t = tuo.length ? tuo.length : calcReadInt('calcT', 1, 20, 8);
+    if (d >= type) {
+      calcShowTip(`胆拖玩法里胆码个数必须小于 ${type} 个（现在 ${d} 个）`);
+      return;
+    }
+    const needFromTuo = type - d;
+    if (t < needFromTuo) {
+      calcShowTip(`胆码 ${d} 个时，拖码至少要 ${needFromTuo} 个才凑得满一注（现在 ${t} 个）`);
+      return;
+    }
+    bets = simCombination(t, needFromTuo);
+    betLabel = `胆拖 ${d}+${t} → ${bets} 注`;
+
+    let dh, th;
+    if (draw && dan.length && tuo.length) {
+      dh = dan.filter(n => drawSet.has(n)).length;
+      th = tuo.filter(n => drawSet.has(n)).length;
+      document.getElementById('calcDanHit').value = dh;
+      document.getElementById('calcTuoHit').value = th;
+    } else {
+      dh = calcReadInt('calcDanHit', 0, d, 0);
+      th = calcReadInt('calcTuoHit', 0, t, 0);
+    }
+    hitsLabel = `胆 ${dh} / 拖 ${th}`;
+
+    for (let tj = 0; tj <= Math.min(th, needFromTuo); tj++) {
+      if (t - th < needFromTuo - tj) continue;
+      const cnt = simCombination(th, tj) * simCombination(t - th, needFromTuo - tj);
+      if (!cnt) continue;
+      const hits = dh + tj;
+      rows.push({ hits, count: cnt, unit: rule.prizes[hits] || 0 });
+    }
+    if (dan.length || tuo.length) {
+      ballsHtml = calcHitBalls(dan, drawSet, true) + calcHitBalls(tuo, drawSet, false);
+      if (draw) hitDetail = dan.concat(tuo).filter(n => drawSet.has(n)).map(n => String(n).padStart(2, '0')).join(' ');
+    }
+  }
+
+  rows.sort((a, b) => b.hits - a.hits);
+  const winRows = rows.filter(r => r.unit > 0 && r.count > 0);
+  const winBets = winRows.reduce((s, r) => s + r.count, 0);
+  const totalPrize = winRows.reduce((s, r) => s + r.count * r.unit, 0);
+  const cost = bets * 2;
+  const profit = totalPrize - cost;
+
+  const summary = `
+    <div style="padding:12px;background:linear-gradient(135deg,#fff8e1,#fffde7);border-radius:8px;margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:12px;">
+      <div><span style="font-size:12px;color:var(--fg-secondary);">玩法</span><div style="font-size:17px;font-weight:700;">${rule.name}</div></div>
+      <div><span style="font-size:12px;color:var(--fg-secondary);">${calcMode === 'dantuo' ? '投注' : '注数'}</span><div style="font-size:15px;font-weight:700;">${betLabel}</div></div>
+      <div><span style="font-size:12px;color:var(--fg-secondary);">投入</span><div style="font-size:17px;font-weight:700;">${cost} 元</div></div>
+      <div><span style="font-size:12px;color:var(--fg-secondary);">${calcMode === 'dantuo' ? '命中（胆/拖）' : '命中'}</span><div style="font-size:17px;font-weight:700;color:var(--accent);">${hitsLabel}</div></div>
+      <div><span style="font-size:12px;color:var(--fg-secondary);">中奖注数</span><div style="font-size:17px;font-weight:700;">${winBets} 注</div></div>
+      <div><span style="font-size:12px;color:var(--fg-secondary);">奖金合计</span><div style="font-size:17px;font-weight:700;color:var(--gold);">${calcMoney(totalPrize)}</div></div>
+      <div><span style="font-size:12px;color:var(--fg-secondary);">盈亏</span><div style="font-size:17px;font-weight:700;color:${profit >= 0 ? 'var(--green)' : 'var(--accent)'};">${profit >= 0 ? '+' : ''}${calcMoney(profit)}</div></div>
+    </div>
+  `;
+
+  const table = winRows.length ? `
+    <table class="calc-table">
+      <thead><tr><th>奖级</th><th>中奖注数</th><th>单注奖金</th><th>小计</th></tr></thead>
+      <tbody>
+        ${winRows.map(r => `<tr>
+          <td>${r.hits === 0 ? '全不中' : '中' + r.hits + '个'}</td>
+          <td>${r.count} 注</td>
+          <td>${calcMoney(r.unit)}</td>
+          <td style="color:var(--gold);font-weight:700;">${calcMoney(r.count * r.unit)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : `<div class="calc-empty">这个命中数达不到${rule.name}的任何奖级，${bets} 注全部未中。</div>`;
+
+  const drawLine = draw ? `
+    <div style="margin-top:10px;padding:8px 10px;background:var(--bg-mid);border-radius:8px;font-size:12px;color:var(--fg-secondary);">
+      第 ${draw.period} 期开奖：<span style="color:var(--fg-primary);">${draw.numbers.map(n => String(n).padStart(2, '0')).join(' ')}</span>
+      ${hitDetail ? `<br>命中号码：<span style="color:var(--accent);font-weight:600;">${hitDetail}</span>` : ''}
+    </div>` : '';
+
+  let tips = '';
+  if (!draw) tips = '<div class="calc-tip" style="margin-top:8px;">想按真实开奖核对，把「期号」选成某一期并填入号码即可自动数命中。</div>';
+
+  outEl.className = '';
+  outEl.innerHTML = summary + table + ballsHtml + drawLine + tips;
+}
+
+function calcClear() {
+  ['calcNums', 'calcDan', 'calcTuo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  ['calcHits', 'calcDanHit', 'calcTuoHit'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = 0;
+  });
+  const elM = document.getElementById('calcM');
+  if (elM) { elM.value = parseInt(document.getElementById('calcPlayType').value, 10) || 10; elM.disabled = false; }
+  calcSyncInputs();
+  calcPrizeNow();
+}
+
+function showCalcHelp() {
+  alert('奖金计算器说明：\n\n' +
+    '1. 先在「玩法」里选选一~选十；\n' +
+    '2. 复式投注：填「投注个数」（可大于玩法个数，如选十填 12 = 复式 12 码）和「命中个数」，直接算奖金；也可以粘号码，个数和命中会自动同步；\n' +
+    '3. 胆拖投注：填胆码、拖码个数与各自的命中个数，注数 = C(拖码数, 玩法数 − 胆码数)；粘号码的话自动同步；\n' +
+    '4. 想按真实开奖核对：期号选某一期（并填入号码），命中会自动数出来；\n' +
+    '5. 结果按奖级列出中奖注数、单注奖金和小计，投入按 2 元/注。');
 }
 
 // textarea 输入监听
