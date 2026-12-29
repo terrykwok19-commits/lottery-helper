@@ -7,6 +7,8 @@
 ```
 index.html              主入口（三个 iframe 标签页）
 Klb.html                快乐8：区间选号 / 模拟选号 / 走势 / 分布 / 尾号 / 验算 / 奖金计算器
+android/                Android App 工程（WebView 外壳，Gradle 构建）
+.github/workflows/build-apk.yml  推送 android/ 改动时自动打 APK 并发布 Release
 Ssq.html                双色球：分区选号（红球三区/四区可切换 + 蓝球不分区）/ 走势分布
 Dlt.html                大乐透：分区选号（前区三区/四区可切换 + 后区选 2）/ 走势分布
 mobile.css              手机端适配样式（桌面端零改动）
@@ -121,3 +123,16 @@ Windows 上也可以直接双击 `update-data.bat`：抓数据 → 提交 → �
   并给出一条「左右滑动」提示。
 - 双色球生成号码后自动滚动到结果；触摸设备关掉 hover 位移，避免点一下位置乱跳。
 - 首页在手机上不再嵌 iframe（双标题栏 + 嵌套滚动），改成三个入口大卡片直接进入子页。
+
+## Android App
+
+仓库自带一个 Android WebView 外壳工程（`android/`），把站点包成可安装的 App：
+
+- 单 `Activity` + `WebView` 加载 `https://terrykwok19-commits.github.io/lottery-helper/index.html`，**站点更新后 App 内自动生效，不用重装**；
+- 已开启 JS / DOM Storage / alert & confirm 对话框、返回键回退网页、断网重试页，站外链接交给系统浏览器；
+- 页面里的「下载TXT」（Blob 下载）通过 JS Bridge `LotteryApp.saveText` 保存到手机 `下载/彩票助手/` 目录（Android 10+ 走 MediaStore，不需要存储权限）；
+- 包名 `com.lotteryhelper.app`，minSdk 24（Android 7.0+），targetSdk 34。
+
+自动构建：`.github/workflows/build-apk.yml` 在 `android/` 有改动或手动触发（workflow_dispatch）时，用 GitHub 云端 JDK 17 + Gradle 8.7 + AGP 8.5.2 构建 debug APK，上传 artifact 并发布到 GitHub Releases（tag `android-v1.0.<构建号>`）。
+
+安装方法：手机浏览器打开 [Releases 最新版](https://github.com/terrykwok19-commits/lottery-helper/releases/latest) → 下载 `lottery-helper.apk` → 按提示允许「安装未知来源应用」→ 安装即可。
