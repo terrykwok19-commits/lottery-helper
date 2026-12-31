@@ -595,6 +595,8 @@ body {
 .ratio-tip { margin-left: auto; font-size: 12px; color: var(--fg-secondary); }
 .pick-count-wrap { display: flex; align-items: center; gap: 8px; }
 .pick-count-wrap span { font-size: 13px; color: var(--fg-secondary); }
+.verify-period-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg-secondary); white-space: nowrap; }
+.verify-period-wrap input { width: 58px; }
 
 .pick-actions {
   display: flex;
@@ -998,6 +1000,11 @@ body {
         <button class="btn btn-plain btn-clear-pick" onclick="clearSelection()" title="只清掉球上的自选与胆码，保留已生成的号码">清空选号</button>
         <button class="btn btn-plain btn-clear-bets" onclick="clearBets()" title="只清掉已生成的号码与验算，保留球上的选号状态">清空号码</button>
         <button class="btn btn-plain btn-copy-all" onclick="copyAllBets()">复制全部</button>
+        <span class="verify-period-wrap" title="历史验算最近多少期（最多 200 期）">
+          <span>验算最近</span>
+          <input type="number" id="verifyPeriods" value="30" min="1" max="200" onchange="onVerifyPeriodsChange()" aria-label="验算最近期数">
+          <span>期</span>
+        </span>
         <button class="btn btn-blue btn-verify-pick" onclick="verifyPick()">历史验算</button>
         <button class="btn btn-blue btn-dl-pick" onclick="downloadPick()">下载TXT</button>
       </div>
@@ -2368,12 +2375,66 @@ function downloadPick() {
   URL.revokeObjectURL(a.href);
 }
 
+// 历史验算：期数可选（1~200）；需要比页面已加载更多的期数时，从完整开奖库取（不改动走势页已加载的期数）
+function verifyPeriodsValue() {
+  var el = document.getElementById('verifyPeriods');
+  var v = parseInt(el && el.value, 10);
+  if (isNaN(v) || v < 1) v = 30;
+  if (v > 200) v = 200;
+  if (el && String(v) !== el.value) el.value = v;
+  return v;
+}
+
+// 完整的本地开奖库：优先用 data.js 写进 localStorage 的合并缓存（含最新一期），其次 data/dlt.js
+function allDrawsForVerify() {
+  function mapList(list) {
+    return list.map(function (d) {
+      var fronts = ((d && (d.fronts || d.nums)) || []).slice().sort(function (a, b) { return a - b; });
+      var backs = ((d && (d.backs || d.extra)) || []).slice().sort(function (a, b) { return a - b; });
+      return { period: String(d.period), date: d.date || '', fronts: fronts, backs: backs };
+    }).filter(function (d) { return d.fronts.length >= 5 && d.backs.length >= 2; });
+  }
+  try {
+    var raw = localStorage.getItem('lottery_cache_v2_dlt');
+    if (raw) {
+      var obj = JSON.parse(raw);
+      if (obj && obj.draws && obj.draws.length > drawData.length) {
+        var cached = mapList(obj.draws);
+        if (cached.length > drawData.length) return cached.slice(0, 200);
+      }
+    }
+  } catch (e) {}
+  var payload = window.__LOTTERY_DATA__ && window.__LOTTERY_DATA__.dlt;
+  if (payload && payload.draws && payload.draws.length > drawData.length) {
+    var local = mapList(payload.draws);
+    if (local.length > drawData.length) return local.slice(0, 200);
+  }
+  return drawData.slice(0, 200);
+}
+
+function loadVerifyDraws(want, cb) {
+  if (want <= drawData.length) { cb(drawData.slice(0, want)); return; }
+  var all = allDrawsForVerify();
+  cb(all.slice(0, Math.min(want, all.length)));
+}
+
+// 改了期数后，如果已经验算过就自动重算
+function onVerifyPeriodsChange() {
+  var vb = document.getElementById('verifyBox');
+  if (!vb || !vb.querySelector('.verify-box')) return;
+  if (!drawData.length) return;
+  if (pickMode === 'single' ? pickState.bets.length : pickState.tickets.length) verifyPick();
+}
+
 function verifyPick() {
   if (pickMode !== 'single') { verifyTickets(); return; }
   if (!pickState.bets.length) { alert('请先生成号码'); return; }
   if (drawData.length === 0) { alert('还没有开奖数据，无法验算'); return; }
+  loadVerifyDraws(verifyPeriodsValue(), runVerifyBets);
+}
 
-  var periods = Math.min(30, drawData.length);
+function runVerifyBets(draws) {
+  var periods = draws.length;
   var cost = pickState.bets.length * periods * 2;
   var totalPrize = 0;
   var winBets = 0;
@@ -2384,7 +2445,7 @@ function verifyPick() {
     var prize = 0;
     var hits = [];
     for (var i = 0; i < periods; i++) {
-      var d = drawData[i];
+      var d = draws[i];
       var fh = bet.fronts.filter(function (n) { return d.fronts.indexOf(n) !== -1; }).length;
       var bh = bet.backs.filter(function (n) { return d.backs.indexOf(n) !== -1; }).length;
       var p = prizeOf(fh, bh);
@@ -2444,8 +2505,11 @@ function verifyPick() {
 function verifyTickets() {
   if (!pickState.tickets.length) { alert('请先生成号码'); return; }
   if (drawData.length === 0) { alert('还没有开奖数据，无法验算'); return; }
+  loadVerifyDraws(verifyPeriodsValue(), runVerifyTickets);
+}
 
-  var periods = Math.min(30, drawData.length);
+function runVerifyTickets(draws) {
+  var periods = draws.length;
   var totalBets = pickState.tickets.reduce(function (s, t) { return s + t.bets; }, 0);
   var cost = totalBets * periods * 2;
   var totalPrize = 0;
@@ -2457,7 +2521,7 @@ function verifyTickets() {
     var prize = 0;
     var hits = [];
     for (var i = 0; i < periods; i++) {
-      var d = drawData[i];
+      var d = draws[i];
       var ev = dltTicketEval(t, d);
       if (ev.winBets > 0) {
         prize += ev.totalPrize;
