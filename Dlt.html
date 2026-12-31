@@ -931,7 +931,7 @@ details.vp-item[open] > summary .vp-p::after { content: ' ▴'; }
 <div class="top-bar">
   <div>
     <h1>大乐透走势与选号</h1>
-    <div class="sub">35选5+12选2 · 前区三区 / 四区选号 · 走势分析</div>
+    <div class="sub">35选5+12选2 · 前区三区 / 四区 / 不分区选号 · 走势分析</div>
   </div>
 </div>
 
@@ -998,11 +998,12 @@ details.vp-item[open] > summary .vp-p::after { content: ' ▴'; }
         <span class="scheme-seg" id="schemeSegPick">
           <button class="scheme-btn active" data-scheme="3" onclick="setZoneScheme('3')">三区</button>
           <button class="scheme-btn" data-scheme="4" onclick="setZoneScheme('4')">四区</button>
+          <button class="scheme-btn" data-scheme="0" onclick="setZoneScheme('0')">不分区</button>
         </span>
-        <span>前区区比</span>
+        <span id="ratioLabel">前区区比</span>
         <input type="text" id="ratioInput" class="ratio-input" value="2:2:1" onchange="applyRatio(this.value, true)">
         <span class="ratio-chips" id="ratioChips"></span>
-        <button class="chip" onclick="randomRatio()">随机区比</button>
+        <button class="chip" id="ratioRandomBtn" onclick="randomRatio()">随机区比</button>
         <span class="ratio-tip">双击前区球 = 胆码；双击后区球 = 定后区</span>
       </div>
 
@@ -1076,6 +1077,15 @@ var ZONE_SCHEMES = {
     chips: ['2:1:1:1', '1:2:1:1', '1:1:2:1', '1:1:1:2', '2:2:1:0', '2:1:2:0', '0:1:2:2', '3:1:1:0'],
     random: [[2,1,1,1],[1,2,1,1],[1,1,2,1],[1,1,1,2],[3,1,1,0],[1,3,1,0],[1,1,3,0],
              [2,2,1,0],[2,1,2,0],[0,2,2,1],[2,0,2,1],[1,2,2,0]]
+  },
+  '0': {
+    label: '不分区',
+    zones: [
+      { id: 1, label: '前区', range: [1, 35], color: '#e94560' }
+    ],
+    ratio: [5],
+    chips: [],
+    random: [[5]]
   }
 };
 var zoneScheme = '3';       // 选号页口径
@@ -1117,6 +1127,7 @@ function updatePickSchemeTexts() {
   });
   var empty = document.querySelector('#pickResult .pick-empty');
   if (empty) empty.textContent = pickEmptyText();
+  updateSchemeRatioUI();
 }
 
 function updateDistSchemeTexts() {
@@ -1141,6 +1152,7 @@ function setDistScheme(key, skipRender) {
 function pickEmptyText() {
   if (pickMode === 'multi') return '单击前区 / 后区自由多选（前区 5~18 个、后区至少 2 个；5+2 以外即复式），再点「生成复式号码」';
   if (pickMode === 'dantuo') return '单击前区球选拖码、双击前区球设胆码（1~4 个），后区可设 1 个胆 + 若干拖；凑够注数后点「生成胆拖号码」';
+  if (zoneScheme === '0') return '设定注数后点「生成号码」，前区从 01-35 全号池按策略抽取 5 个，后区从 01-12 中选 2 个（不分区）';
   return '设定区比后点「生成号码」，前区按' + ZONE_SCHEMES[zoneScheme].label +
     '分配，后区从 01-12 中选 2 个';
 }
@@ -1477,7 +1489,26 @@ function switchTab(tab) {
 var PICK_ZONES = ZONE_SCHEMES['3'].zones;
 var PICK_BACK = BACK_ZONE;
 
-function syncPickZones() { PICK_ZONES = ZONE_SCHEMES[zoneScheme].zones; }
+function syncPickZones() {
+  if (zoneScheme === '0') {
+    PICK_ZONES = [{ label: '前区（不分区）', range: [1, 35], color: '#e94560' }];
+    return;
+  }
+  PICK_ZONES = ZONE_SCHEMES[zoneScheme].zones;
+}
+
+// 不分区时隐藏区比输入、常见形态与随机区比按钮
+function updateSchemeRatioUI() {
+  var noZone = zoneScheme === '0';
+  ['ratioLabel', 'ratioInput', 'ratioChips', 'ratioRandomBtn'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = noZone ? 'none' : '';
+  });
+  var tip = document.querySelector('#ratioRow .ratio-tip');
+  if (tip) tip.textContent = noZone
+    ? '不分区：01-35 全号池按策略抽取 5 个前区号码（仍可单击选号 / 双击设胆）'
+    : '双击前区球 = 胆码；双击后区球 = 定后区';
+}
 
 function setZoneScheme(key, skipRender) {
   if (!ZONE_SCHEMES[key]) return;
@@ -1486,6 +1517,7 @@ function setZoneScheme(key, skipRender) {
   pickState.counts = ZONE_SCHEMES[key].ratio.slice();
   renderRatioChips();
   updatePickSchemeTexts();
+  syncModeUI();
   try { localStorage.setItem('dltZoneScheme', key); } catch (e) {}
   if (skipRender) return;
   renderPickGrid();
@@ -1617,7 +1649,7 @@ function syncModeUI() {
   var tip = document.getElementById('betModeTip');
   if (tip) {
     tip.textContent = pickMode === 'single'
-      ? '按区比 + 策略机选单注；单击选号、双击设胆'
+      ? (zoneScheme === '0' ? '不分区：从 01-35 全号池按策略机选单注；单击选号、双击设胆' : '按区比 + 策略机选单注；单击选号、双击设胆')
       : pickMode === 'multi'
         ? '单击球自由多选：前区 5~18 个 + 后区 2~12 个（5+2 以外即复式）'
         : '单击前区球 = 拖码，双击前区球 = 胆码（1~4 个）；后区可设 1 个胆 + 若干拖';
@@ -1742,7 +1774,7 @@ function renderPickGrid() {
     card.innerHTML =
       '<h4><span style="color:' + zone.color + '">' + zone.label + '</span>' +
         '<span class="range">' + pad(zone.range[0]) + '-' + pad(zone.range[1]) + '</span></h4>' +
-      (pickMode === 'single'
+      (pickMode === 'single' && zoneScheme !== '0'
         ? '<div class="zone-count-ctrl">' +
             '<button onclick="changeZoneCount(' + idx + ',-1)">−</button>' +
             '<span class="count-display" id="pcount-' + idx + '">' + pickState.counts[idx] + '</span>' +
@@ -1959,6 +1991,14 @@ function generatePick(oneBet) {
   }
   var sum = pickState.counts.reduce(function (a, b) { return a + b; }, 0);
   if (sum !== 5) { alert('前区区比合计必须等于 5（当前 ' + pickState.counts.join(':') + '）'); return; }
+  for (var di = 0; di < PICK_ZONES.length; di++) {
+    if (pickState.counts[di] < countDanInZone(di)) {
+      alert(zoneScheme === '0'
+        ? '胆码不能超过 5 个（当前 ' + countDanInZone(di) + ' 个）'
+        : '第' + (di + 1) + '区已有 ' + countDanInZone(di) + ' 个胆码，该区个数不能小于它');
+      return;
+    }
+  }
 
   var strategy = document.getElementById('pickStrategy').value;
   var total = oneBet ? 1 : clamp(parseInt(document.getElementById('pickCount').value, 10) || 5, 1, 50);
@@ -2241,7 +2281,7 @@ function renderPickResults() {
         '<span class="idx">' + (i + 1) + '</span>' +
         betTextHtml(bet) +
         '<span class="meta">' +
-          '<span class="ratio">区比 ' + frontZoneRatio(bet.fronts) + '</span>' +
+          (zoneScheme === '0' ? '' : '<span class="ratio">区比 ' + frontZoneRatio(bet.fronts) + '</span>') +
           hitText +
         '</span>' +
         '<span class="ops">' +
