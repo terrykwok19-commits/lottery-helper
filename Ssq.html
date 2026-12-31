@@ -751,6 +751,31 @@ body {
 }
 .verify-empty { font-size: 12px; color: #90a4ae; padding: 6px 0; }
 
+/* 按期明细：每列 10 期 */
+.vp-wrap { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #d6e4f0; }
+.vp-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.vp-head b { font-size: 13px; color: #1565c0; }
+.vp-head span { font-size: 11px; color: #90a4ae; }
+.vp-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: start; }
+.vp-col { border: 1px solid #e1edf8; border-radius: 8px; background: #fff; overflow: hidden; }
+.vp-col-title { padding: 5px 8px; font-size: 11px; font-weight: 700; color: #546e7a; background: #f1f7fd; border-bottom: 1px solid #e1edf8; }
+.vp-item { padding: 5px 8px; font-size: 12px; line-height: 1.5; border-top: 1px solid #f1f6fb; }
+.vp-col-title + .vp-item { border-top: none; }
+.vp-item.win { background: #fff8f7; }
+.vp-item > summary, .vp-row, .vp-item:not(details) { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+details.vp-item > summary { cursor: pointer; list-style: none; }
+details.vp-item > summary::-webkit-details-marker { display: none; }
+.vp-p { font-family: Consolas, monospace; color: #455a64; white-space: nowrap; }
+details.vp-item > summary .vp-p::after { content: ' ▾'; font-size: 9px; color: #b0bec5; }
+details.vp-item[open] > summary .vp-p::after { content: ' ▴'; }
+.vp-r { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.vp-n { color: #78909c; font-size: 11px; }
+.vp-m { color: #c62828; font-weight: 700; font-size: 11px; }
+.vp-empty { color: #b0bec5; }
+.vp-detail { margin-top: 3px; padding-top: 3px; border-top: 1px dashed #f0d6d3; font-size: 11px; color: #78909c; line-height: 1.65; word-break: break-all; }
+.vp-detail > div { display: flex; justify-content: space-between; gap: 6px; }
+.vp-detail .vp-dm { color: #c62828; font-weight: 700; white-space: nowrap; }
+
 /* 手动复制面板 */
 .copy-mask {
   position: fixed;
@@ -2437,6 +2462,54 @@ function onVerifyPeriodsChange() {
   if (pickMode === 'single' ? pickState.bets.length : pickState.tickets.length) verifyPick();
 }
 
+// 奖金简写：1 万以上用「万」，避免窄列撑破
+function verifyMoneyShort(n) {
+  if (n >= 10000) {
+    var w = Math.round((n / 10000) * 100) / 100;
+    return w.toLocaleString('zh-CN') + '万';
+  }
+  return Math.round(n).toLocaleString('zh-CN');
+}
+
+// 按期明细：每列 10 期（最新的第 1 列），有中奖的期号可点开看当期中奖明细
+function renderVerifyPeriodCols(perPeriod) {
+  var cols = [];
+  for (var s = 0; s < perPeriod.length; s += 10) cols.push({ from: s + 1, list: perPeriod.slice(s, s + 10) });
+  var html =
+    '<div class="vp-wrap">' +
+      '<div class="vp-head"><b>按期明细</b><span>每列 10 期（从最新一期往下排）；点有中奖的期号可看当期中奖明细</span></div>' +
+      '<div class="vp-cols">';
+  cols.forEach(function (c) {
+    var to = c.from + c.list.length - 1;
+    html += '<div class="vp-col"><div class="vp-col-title">最近 ' + c.from + '–' + to + ' 期</div>';
+    c.list.forEach(function (p) {
+      if (p.winBets > 0) {
+        html +=
+          '<details class="vp-item win">' +
+            '<summary>' +
+              '<span class="vp-p">' + p.period + '</span>' +
+              '<span class="vp-r"><span class="vp-n">' + p.winBets + '注</span><span class="vp-m">' + verifyMoneyShort(p.prize) + '元</span></span>' +
+            '</summary>' +
+            '<div class="vp-detail">' +
+              p.items.map(function (it) {
+                return '<div><span>' + it.label + '</span><span class="vp-dm">' + verifyMoneyShort(it.money) + '元</span></div>';
+              }).join('') +
+            '</div>' +
+          '</details>';
+      } else {
+        html +=
+          '<div class="vp-item">' +
+            '<span class="vp-p">' + p.period + '</span>' +
+            '<span class="vp-r"><span class="vp-empty">未中奖</span></span>' +
+          '</div>';
+      }
+    });
+    html += '</div>';
+  });
+  html += '</div></div>';
+  return html;
+}
+
 function verifyPick() {
   if (pickMode !== 'single') { verifyTickets(); return; }
   if (!pickState.bets.length) { alert('请先生成号码'); return; }
@@ -2451,8 +2524,11 @@ function runVerifyBets(draws) {
   var winBets = 0;
   var levelCount = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
   var detail = [];
+  var perPeriod = draws.map(function (d) {
+    return { period: String(d.period), winBets: 0, prize: 0, items: [] };
+  });
 
-  pickState.bets.forEach(function (bet) {
+  pickState.bets.forEach(function (bet, bi) {
     var prize = 0;
     var hits = [];
     for (var i = 0; i < periods; i++) {
@@ -2464,6 +2540,9 @@ function runVerifyBets(draws) {
         prize += p.money;
         levelCount[p.level]++;
         hits.push(d.period + ' ' + rh + '+' + (bh ? 1 : 0) + ' ' + p.name);
+        perPeriod[i].winBets++;
+        perPeriod[i].prize += p.money;
+        perPeriod[i].items.push({ label: '第' + (bi + 1) + '注 ' + rh + '+' + (bh ? 1 : 0) + ' ' + p.name, money: p.money });
       }
     }
     if (prize > 0) winBets++;
@@ -2499,6 +2578,7 @@ function runVerifyBets(draws) {
             (d.hits.length ? '<div class="v-hits">' + d.hits.join('，') + '</div>' : '') +
           '</div>';
         }).join('') +
+        renderVerifyPeriodCols(perPeriod) +
       '</div>' +
     '</details>';
 
@@ -2526,8 +2606,11 @@ function runVerifyTickets(draws) {
   var winTickets = 0;
   var levelCount = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
   var detail = [];
+  var perPeriod = draws.map(function (d) {
+    return { period: String(d.period), winBets: 0, prize: 0, items: [] };
+  });
 
-  pickState.tickets.forEach(function (t) {
+  pickState.tickets.forEach(function (t, ti) {
     var prize = 0;
     var hits = [];
     for (var i = 0; i < periods; i++) {
@@ -2537,6 +2620,9 @@ function runVerifyTickets(draws) {
         prize += ev.totalPrize;
         hits.push(d.period + ' 中 ' + ev.winBets + ' 注 ' + ev.totalPrize.toFixed(0) + ' 元');
         Object.keys(ev.levels).forEach(function (k) { levelCount[k] += ev.levels[k].count; });
+        perPeriod[i].winBets += ev.winBets;
+        perPeriod[i].prize += ev.totalPrize;
+        perPeriod[i].items.push({ label: '第' + (ti + 1) + '单 中' + ev.winBets + '注', money: ev.totalPrize });
       }
     }
     if (prize > 0) winTickets++;
@@ -2572,6 +2658,7 @@ function runVerifyTickets(draws) {
             (d.hits.length ? '<div class="v-hits">' + d.hits.join('，') + '</div>' : '') +
           '</div>';
         }).join('') +
+        renderVerifyPeriodCols(perPeriod) +
         '<div class="verify-empty">一、二等奖为浮动奖金，此处按 500 万 / 15 万估算；其余为官方固定奖金。</div>' +
       '</div>' +
     '</details>';
