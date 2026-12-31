@@ -667,6 +667,9 @@ body {
 .bet-text .blue { color: #1565c0; }
 .pick-row .ratio { color: var(--fg-secondary); font-size: 12px; }
 .pick-row .hit { color: var(--gold); font-weight: 700; font-size: 12px; }
+.pick-row .hit.win { color: #c62828; }
+.pick-row .hit.win b { color: #c62828; font-size: 13px; }
+.pick-row .hit.lose { color: #999; font-weight: 500; }
 .pick-row .ops { margin-left: auto; display: flex; gap: 6px; }
 .pick-summary {
   margin-top: 10px;
@@ -1377,19 +1380,21 @@ var pickState = {
 };
 
 function pickStats() {
-  var win = Math.min(60, drawData.length);
+  // 热号/冷号看最近 12 期；遗漏期数按全部已加载的期数统计
+  var win = Math.min(12, drawData.length);
+  var all = drawData.length;
   var frontFreq = {}, backFreq = {}, frontMiss = {}, backMiss = {};
-  for (var n = 1; n <= 35; n++) { frontFreq[n] = 0; frontMiss[n] = win; }
-  for (var m = 1; m <= 12; m++) { backFreq[m] = 0; backMiss[m] = win; }
-  for (var i = 0; i < win; i++) {
+  for (var n = 1; n <= 35; n++) { frontFreq[n] = 0; frontMiss[n] = all; }
+  for (var m = 1; m <= 12; m++) { backFreq[m] = 0; backMiss[m] = all; }
+  for (var i = 0; i < all; i++) {
     var d = drawData[i];
     (d.fronts || []).forEach(function (x) {
-      frontFreq[x] = (frontFreq[x] || 0) + 1;
-      if (frontMiss[x] === win) frontMiss[x] = i;
+      if (i < win) frontFreq[x] = (frontFreq[x] || 0) + 1;
+      if (frontMiss[x] === all) frontMiss[x] = i;
     });
     (d.backs || []).forEach(function (x) {
-      backFreq[x] = (backFreq[x] || 0) + 1;
-      if (backMiss[x] === win) backMiss[x] = i;
+      if (i < win) backFreq[x] = (backFreq[x] || 0) + 1;
+      if (backMiss[x] === all) backMiss[x] = i;
     });
   }
   var maxFront = 1, maxBack = 1;
@@ -1437,9 +1442,8 @@ function zoneHintHtml(nums, freqMap, missMap, win) {
   var byMiss = nums.filter(function (n) { return hot.indexOf(n) === -1; })
     .sort(function (a, b) { return (missMap[b] || 0) - (missMap[a] || 0); });
   return '<div class="zone-hint">' +
-    '<span>热号 ' + hot.map(pad).join(' ') + '</span>' +
+    '<span>近' + win + '期热号 ' + hot.map(pad).join(' ') + '</span>' +
     '<span>冷号 ' + byMiss.slice(0, 3).map(pad).join(' ') + '</span>' +
-    '<span>近 ' + win + ' 期统计</span>' +
   '</div>';
 }
 
@@ -1777,13 +1781,16 @@ function renderPickResults() {
 
   var latest = drawData[0] || null;
   var html = '';
+  var winCount = 0, totalPrize = 0;
   pickState.bets.forEach(function (bet, i) {
     var hitText = '';
     if (latest) {
       var fh = bet.fronts.filter(function (n) { return latest.fronts.indexOf(n) !== -1; }).length;
       var bh = bet.backs.filter(function (n) { return latest.backs.indexOf(n) !== -1; }).length;
       var p = prizeOf(fh, bh);
-      hitText = '<span class="hit">最新期命中 ' + fh + '+' + bh + (p ? ' · ' + p.name : '') + '</span>';
+      if (p) { winCount++; totalPrize += p.money; }
+      hitText = '<span class="hit ' + (p ? 'win' : 'lose') + '">最新期命中 ' + fh + '+' + bh +
+        (p ? ' · ' + p.name + ' <b>' + fmtYuan(p.money) + '</b>' : ' · 未中奖') + '</span>';
     }
     html +=
       '<div class="pick-row">' +
@@ -1803,10 +1810,17 @@ function renderPickResults() {
 
   if (sumBox) {
     var count = pickState.bets.length;
+    var totalCost = count * 2;
     sumBox.className = 'pick-summary';
-    sumBox.innerHTML = '本期共 <strong>' + count + '</strong> 注，投注金额 <strong>' + (count * 2) + '</strong> 元' +
-      (latest ? '；最新一期 <strong>' + latest.period + '</strong> 开奖号码：前区 ' + latest.fronts.map(pad).join(', ') + ' + 后区 ' + latest.backs.map(pad).join(', ') : '');
+    sumBox.innerHTML = '本期共 <strong>' + count + '</strong> 注，投注金额 <strong>' + totalCost + '</strong> 元' +
+      (latest ? '；最新一期 <strong>' + latest.period + '</strong> 开奖号码：前区 ' + latest.fronts.map(pad).join(', ') + ' + 后区 ' + latest.backs.map(pad).join(', ') : '') +
+      (latest ? '<br>按最新一期开奖计算：中奖 <strong>' + winCount + '</strong> 注，奖金合计 <strong>' + fmtYuan(totalPrize) + '</strong>' +
+        (totalPrize > 0 ? '（盈亏 ' + (totalPrize - totalCost >= 0 ? '+' : '-') + fmtYuan(Math.abs(totalPrize - totalCost)) + '）' : '') : '');
   }
+}
+
+function fmtYuan(n) {
+  return Number(n || 0).toLocaleString('zh-CN') + ' 元';
 }
 
 function copyOneBet(i) {
