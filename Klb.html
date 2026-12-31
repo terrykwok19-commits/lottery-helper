@@ -109,6 +109,18 @@ body {
   transition: box-shadow .2s, transform .2s;
 }
 .zone-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.zone-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(128,128,128,.25);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--fg-secondary);
+}
+.zone-hint span:first-child { color: #e05a6a; }
 .zone-card h3 {
   font-size: 14px;
   margin-bottom: 10px;
@@ -2224,6 +2236,66 @@ let fixedNumbers = new Set();                // 双击固定的号码
 let drawData = [];                           // [{period, numbers}]
 let pickedGroups = [];                        // 多组选号结果，每组为一个排序数组
 
+// ==================== 选号面板热号 / 冷号（最近 12 期 & 最近 30 期） ====================
+function klbHotColdStats() {
+  const all = drawData.length;
+  const win12 = Math.min(12, all);
+  const win30 = Math.min(30, all);
+  const freq12 = {}, freq30 = {}, miss = {};
+  for (let n = 1; n <= 80; n++) { freq12[n] = 0; freq30[n] = 0; miss[n] = all; }
+  for (let i = 0; i < all; i++) {
+    const nums = (drawData[i] && drawData[i].numbers) || [];
+    nums.forEach(x => {
+      if (x < 1 || x > 80) return;
+      if (i < win12) freq12[x] = (freq12[x] || 0) + 1;
+      if (i < win30) freq30[x] = (freq30[x] || 0) + 1;
+      if (miss[x] === all) miss[x] = i;
+    });
+  }
+  return { all: all, win12: win12, win30: win30, freq12: freq12, freq30: freq30, miss: miss };
+}
+
+function klbZoneHintInner(nums, st) {
+  if (!st || !st.win12) return '';
+  function line(fm, w) {
+    if (!w) return '';
+    const byFreq = nums.slice().sort((a, b) => (fm[b] || 0) - (fm[a] || 0));
+    const hot = byFreq.slice(0, 3);
+    const cold = nums.filter(n => hot.indexOf(n) === -1)
+      .sort((a, b) => (st.miss[b] || 0) - (st.miss[a] || 0)).slice(0, 3);
+    const p = n => String(n).padStart(2, '0');
+    return '<span>近' + w + '期 热号 ' + hot.map(p).join(' ') + ' · 冷号 ' + cold.map(p).join(' ') + '</span>';
+  }
+  return line(st.freq12, st.win12) + (st.win30 > st.win12 ? line(st.freq30, st.win30) : '');
+}
+
+// 数据更新或切换分区后刷新每张分区卡片的热/冷号与球悬停提示（不重建球，保留已选状态）
+function updatePickZoneHints() {
+  const grid = document.getElementById('zoneGrid');
+  if (!grid) return;
+  const zones = getActiveZones();
+  const st = klbHotColdStats();
+  const cards = grid.querySelectorAll('.zone-card');
+  cards.forEach((card, idx) => {
+    const z = zones[idx];
+    if (!z) return;
+    const nums = [];
+    for (let n = z.range[0]; n <= z.range[1]; n++) nums.push(n);
+    const hint = card.querySelector('.zone-hint');
+    if (hint) hint.innerHTML = klbZoneHintInner(nums, st);
+    if (st.all > 0) {
+      nums.forEach(n => {
+        const ball = card.querySelector('.ball[data-num="' + n + '"]');
+        if (ball) {
+          ball.title = String(n).padStart(2, '0') + ' · 近' + st.win12 + ' 期出现 ' + st.freq12[n] + ' 次' +
+            (st.win30 > st.win12 ? ' / 近' + st.win30 + ' 期出现 ' + st.freq30[n] + ' 次' : '') +
+            '，遗漏 ' + st.miss[n] + ' 期';
+        }
+      });
+    }
+  });
+}
+
 // ==================== 初始化选号面板 ====================
 function buildZoneGrid() {
   const grid = document.getElementById('zoneGrid');
@@ -2236,7 +2308,7 @@ function buildZoneGrid() {
     const card = document.createElement('div');
     card.className = 'zone-card';
     card.style.setProperty('--zcolor', z.color);
-    card.style.borderLeftColor = z.color;
+    card.style.setProperty('border-left-color', z.color);
 
     let ballsHtml = '';
     for (let n = z.range[0]; n <= z.range[1]; n++) {
@@ -2256,9 +2328,11 @@ function buildZoneGrid() {
         <span style="font-size:12px;color:var(--fg-secondary);margin-left:4px;">个</span>
       </div>
       <div class="zone-balls">${ballsHtml}</div>
+      <div class="zone-hint"></div>
     `;
     grid.appendChild(card);
   });
+  updatePickZoneHints();
 }
 
 function switchZoneMode(mode) {
@@ -3675,6 +3749,7 @@ async function fetchData(limit, forceFresh) {
 
     localStorage.setItem('kl8_drawdata', JSON.stringify(drawData));
     setAllStatus(`已更新至 ${res.latest} 期（${res.latestDate || '—'}）· 共 ${drawData.length} 期`, 'ok');
+    updatePickZoneHints();
 
     buildTrendTables();
     buildDistribution();
@@ -3691,6 +3766,7 @@ async function fetchData(limit, forceFresh) {
       try {
         drawData = JSON.parse(cached);
         setAllStatus(`网络失败，使用缓存（${drawData.length} 期，最新 ${drawData[0] ? drawData[0].period : '—'}）`, 'ok');
+        updatePickZoneHints();
         buildTrendTables();
         buildDistribution();
         buildDistribution4();
@@ -3741,6 +3817,7 @@ function parseManualInput() {
 
   drawData = parsed.reverse();
   localStorage.setItem('kl8_drawdata', JSON.stringify(drawData));
+  updatePickZoneHints();
 
   const statusEl = document.getElementById('dataStatus');
   statusEl.textContent = `已录入 ${drawData.length} 期数据`;
@@ -3804,6 +3881,13 @@ function switchTab(tab) {
   }
 
   const cached = localStorage.getItem('kl8_drawdata');
+
+  if (tab === 'pick') {
+    if (drawData.length === 0 && cached) {
+      try { drawData = JSON.parse(cached); } catch (e) {}
+    }
+    updatePickZoneHints();
+  }
 
   if (tab === 'trend') {
     if (drawData.length === 0) {

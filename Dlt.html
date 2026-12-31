@@ -1645,20 +1645,23 @@ function setPickMode(mode) {
 }
 
 function pickStats() {
-  // 热号/冷号看最近 12 期；遗漏期数按全部已加载的期数统计
-  var win = Math.min(12, drawData.length);
+  // 热号/冷号同时统计最近 12 期与最近 30 期；遗漏期数按全部已加载的期数统计；生成权重仍用 12 期
   var all = drawData.length;
-  var frontFreq = {}, backFreq = {}, frontMiss = {}, backMiss = {};
-  for (var n = 1; n <= 35; n++) { frontFreq[n] = 0; frontMiss[n] = all; }
-  for (var m = 1; m <= 12; m++) { backFreq[m] = 0; backMiss[m] = all; }
+  var win = Math.min(12, all);
+  var win30 = Math.min(30, all);
+  var frontFreq = {}, backFreq = {}, frontFreq30 = {}, backFreq30 = {}, frontMiss = {}, backMiss = {};
+  for (var n = 1; n <= 35; n++) { frontFreq[n] = 0; frontFreq30[n] = 0; frontMiss[n] = all; }
+  for (var m = 1; m <= 12; m++) { backFreq[m] = 0; backFreq30[m] = 0; backMiss[m] = all; }
   for (var i = 0; i < all; i++) {
     var d = drawData[i];
     (d.fronts || []).forEach(function (x) {
       if (i < win) frontFreq[x] = (frontFreq[x] || 0) + 1;
+      if (i < win30) frontFreq30[x] = (frontFreq30[x] || 0) + 1;
       if (frontMiss[x] === all) frontMiss[x] = i;
     });
     (d.backs || []).forEach(function (x) {
       if (i < win) backFreq[x] = (backFreq[x] || 0) + 1;
+      if (i < win30) backFreq30[x] = (backFreq30[x] || 0) + 1;
       if (backMiss[x] === all) backMiss[x] = i;
     });
   }
@@ -1666,9 +1669,9 @@ function pickStats() {
   for (var a = 1; a <= 35; a++) maxFront = Math.max(maxFront, frontFreq[a]);
   for (var b = 1; b <= 12; b++) maxBack = Math.max(maxBack, backFreq[b]);
   return {
-    win: win, frontFreq: frontFreq, backFreq: backFreq,
-    frontMiss: frontMiss, backMiss: backMiss,
-    maxFront: maxFront, maxBack: maxBack
+    win: win, win30: win30, all: all,
+    frontFreq: frontFreq, frontFreq30: frontFreq30, backFreq: backFreq, backFreq30: backFreq30,
+    frontMiss: frontMiss, backMiss: backMiss, maxFront: maxFront, maxBack: maxBack
   };
 }
 
@@ -1700,15 +1703,18 @@ function weightedPick(pool, k, weightFn) {
   return picked;
 }
 
-function zoneHintHtml(nums, freqMap, missMap, win) {
+function zoneHintHtml(nums, freqMap, missMap, win, freqMap30, win30) {
   if (!win) return '';
-  var byFreq = nums.slice().sort(function (a, b) { return (freqMap[b] || 0) - (freqMap[a] || 0); });
-  var hot = byFreq.slice(0, 3);
-  var byMiss = nums.filter(function (n) { return hot.indexOf(n) === -1; })
-    .sort(function (a, b) { return (missMap[b] || 0) - (missMap[a] || 0); });
+  function line(fm, w) {
+    if (!w) return '';
+    var byFreq = nums.slice().sort(function (a, b) { return (fm[b] || 0) - (fm[a] || 0); });
+    var hot = byFreq.slice(0, 3);
+    var byMiss = nums.filter(function (n) { return hot.indexOf(n) === -1; })
+      .sort(function (a, b) { return (missMap[b] || 0) - (missMap[a] || 0); });
+    return '<span>近' + w + '期 热号 ' + hot.map(pad).join(' ') + ' · 冷号 ' + byMiss.slice(0, 3).map(pad).join(' ') + '</span>';
+  }
   return '<div class="zone-hint">' +
-    '<span>近' + win + '期热号 ' + hot.map(pad).join(' ') + '</span>' +
-    '<span>冷号 ' + byMiss.slice(0, 3).map(pad).join(' ') + '</span>' +
+    line(freqMap, win) + line(freqMap30, win30) +
   '</div>';
 }
 
@@ -1730,7 +1736,7 @@ function renderPickGrid() {
       if (pickState.dan.has(n)) cls += ' fixed';
       else if (pickState.sel.has(n)) cls += ' selected';
       return '<div class="' + cls + '" data-num="' + n + '" onclick="togglePick(' + n + ')" ondblclick="togglePickDan(' + n + ')" title="' + pad(n) +
-        (showFreq ? ' · 近' + stats.win + ' 期出现 ' + stats.frontFreq[n] + ' 次，遗漏 ' + stats.frontMiss[n] + ' 期' : '') + '">' + pad(n) + '</div>';
+        (showFreq ? ' · 近' + stats.win + ' 期出现 ' + stats.frontFreq[n] + ' 次 / 近' + stats.win30 + ' 期出现 ' + stats.frontFreq30[n] + ' 次，遗漏 ' + stats.frontMiss[n] + ' 期' : '') + '">' + pad(n) + '</div>';
     }).join('');
 
     card.innerHTML =
@@ -1745,7 +1751,7 @@ function renderPickGrid() {
           '</div>'
         : '') +
       '<div class="zone-balls">' + balls + '</div>' +
-      zoneHintHtml(nums, stats.frontFreq, stats.frontMiss, stats.win);
+      zoneHintHtml(nums, stats.frontFreq, stats.frontMiss, stats.win, stats.frontFreq30, stats.win30);
     grid.appendChild(card);
   });
 
@@ -1758,7 +1764,7 @@ function renderPickGrid() {
     if (pickState.backDan.has(n)) cls += ' fixed';
     else if (pickState.backs.has(n)) cls += ' selected';
     return '<div class="' + cls + '" data-back="' + n + '" onclick="togglePickBack(' + n + ')" ondblclick="togglePickBackDan(' + n + ')" title="' + pad(n) +
-      (showFreq ? ' · 近' + stats.win + ' 期出现 ' + stats.backFreq[n] + ' 次，遗漏 ' + stats.backMiss[n] + ' 期' : '') + '">' + pad(n) + '</div>';
+      (showFreq ? ' · 近' + stats.win + ' 期出现 ' + stats.backFreq[n] + ' 次 / 近' + stats.win30 + ' 期出现 ' + stats.backFreq30[n] + ' 次，遗漏 ' + stats.backMiss[n] + ' 期' : '') + '">' + pad(n) + '</div>';
   }).join('');
   var backTip = pickMode === 'single'
     ? '选 2 个即固定；选 3 个以上按权重抽 2 个；不选则全号池按权重抽。双击 = 定后区（必出）'
@@ -1770,7 +1776,7 @@ function renderPickGrid() {
       '<span class="range">01-12</span></h4>' +
     '<div class="blue-tip" style="font-size:12px;color:var(--fg-secondary);margin-bottom:10px;">' + backTip + '</div>' +
     '<div class="zone-balls">' + backBalls + '</div>' +
-    zoneHintHtml(rangeNums(PICK_BACK.range), stats.backFreq, stats.backMiss, stats.win);
+    zoneHintHtml(rangeNums(PICK_BACK.range), stats.backFreq, stats.backMiss, stats.win, stats.backFreq30, stats.win30);
   grid.appendChild(backCard);
 }
 
