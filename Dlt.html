@@ -813,6 +813,84 @@ body {
   z-index: 999;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* ---------- 投注方式（单式 / 复式 / 胆拖） ---------- */
+.bet-mode-row .mode-tip { margin-left: auto; font-size: 12px; color: var(--fg-secondary); }
+.pick-preview {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px dashed #cfd6e6;
+  font-size: 13px;
+  line-height: 1.9;
+  color: #37474f;
+}
+.pick-preview strong { color: #c62828; }
+.pick-preview .warn { color: #c62828; font-weight: 600; }
+.pick-preview .pv-nums { font-family: Consolas, "SF Mono", Menlo, monospace; font-weight: 700; letter-spacing: .3px; }
+.pick-preview .pv-dan { color: #b8860b; }
+.pick-preview .pv-blue { color: #1565c0; }
+.pick-preview .pv-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 4px;
+  border-radius: 4px;
+  background: #eef3ff;
+  color: #2b5fd9;
+  font-size: 11px;
+  font-weight: 700;
+}
+.pick-preview .pv-tag.dan { background: #fff3d6; color: #b8860b; }
+.pick-preview .pv-tag.blue { background: #e8f1ff; color: #1565c0; }
+
+/* ---------- 复式 / 胆拖 投注单 ---------- */
+.ticket-card {
+  border: 1px solid #e6e9f0;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.ticket-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.ticket-type {
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1e90ff, #0d47a1);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ticket-type.dantuo { background: linear-gradient(135deg, var(--gold), #e6940a); }
+.ticket-head .ticket-bets { font-size: 12px; color: var(--fg-secondary); }
+.ticket-head .ops { margin-left: auto; display: flex; gap: 6px; }
+.ticket-nums {
+  font-family: Consolas, "SF Mono", Menlo, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  color: #333;
+  line-height: 1.9;
+  word-break: break-all;
+}
+.ticket-nums .lbl { font-family: inherit; font-size: 12px; font-weight: 600; color: var(--fg-secondary); margin-right: 4px; letter-spacing: 0; }
+.ticket-nums .dan { color: #b8860b; }
+.ticket-nums .tuo { color: #333; }
+.ticket-nums .blue { color: #1565c0; }
+.ticket-nums .sep { color: #1e88e5; margin: 0 5px; }
+.ticket-nums .row2 { display: block; }
+.ticket-hit { margin-top: 6px; font-size: 12px; color: var(--fg-secondary); }
+.ticket-hit b { color: #c62828; }
+.ticket-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.ticket-table th, .ticket-table td { padding: 6px 8px; border-bottom: 1px dashed #ececf2; text-align: right; }
+.ticket-table th:first-child, .ticket-table td:first-child { text-align: left; }
+.ticket-table thead th { font-size: 12px; font-weight: 600; color: var(--fg-secondary); }
+.ticket-table tbody tr:last-child td { border-bottom: none; }
+.ticket-table tr.win td { color: #c62828; font-weight: 600; }
+.ticket-none { margin-top: 8px; font-size: 12px; color: #999; }
+.ticket-note { margin-top: 6px; font-size: 11px; color: #9a9aae; }
+
 @media (max-width: 640px) {
   .zone-grid { grid-template-columns: 1fr; }
   .pick-row .ops { margin-left: 0; }
@@ -878,7 +956,17 @@ body {
         <span class="data-status" id="pickStatus">—</span>
       </div>
 
-      <div class="ratio-row">
+      <div class="ratio-row bet-mode-row" id="betModeRow">
+        <span>投注方式</span>
+        <span class="scheme-seg" id="betModeSeg">
+          <button class="scheme-btn active" data-mode="single" onclick="setPickMode('single')">单式</button>
+          <button class="scheme-btn" data-mode="multi" onclick="setPickMode('multi')">复式</button>
+          <button class="scheme-btn" data-mode="dantuo" onclick="setPickMode('dantuo')">胆拖</button>
+        </span>
+        <span class="mode-tip" id="betModeTip">按区比 + 策略机选单注；单击选号、双击设胆</span>
+      </div>
+
+      <div class="ratio-row" id="ratioRow">
         <span>前区分区</span>
         <span class="scheme-seg" id="schemeSegPick">
           <button class="scheme-btn active" data-scheme="3" onclick="setZoneScheme('3')">三区</button>
@@ -892,6 +980,7 @@ body {
       </div>
 
       <div class="zone-grid" id="pickZoneGrid"></div>
+      <div class="pick-preview" id="pickPreview" style="display:none;"></div>
 
       <div class="pick-actions">
         <select id="pickStrategy" onchange="renderPickGrid()">
@@ -900,12 +989,12 @@ body {
           <option value="cold">补冷（长期遗漏）</option>
           <option value="random">纯随机</option>
         </select>
-        <div class="pick-count-wrap">
+        <div class="pick-count-wrap" id="pickCountWrap">
           <input type="number" id="pickCount" value="5" min="1" max="50" title="生成注数">
           <span>注</span>
         </div>
-        <button class="btn btn-primary" onclick="generatePick()">生成号码</button>
-        <button class="btn btn-gold" onclick="generatePick(true)">机选一注</button>
+        <button class="btn btn-primary" id="generateBtn" onclick="generatePick()">生成号码</button>
+        <button class="btn btn-gold" id="randomOneBtn" onclick="generatePick(true)">机选一注</button>
         <button class="btn btn-plain btn-clear-pick" onclick="clearSelection()" title="只清掉球上的自选与胆码，保留已生成的号码">清空选号</button>
         <button class="btn btn-plain btn-clear-bets" onclick="clearBets()" title="只清掉已生成的号码与验算，保留球上的选号状态">清空号码</button>
         <button class="btn btn-plain btn-copy-all" onclick="copyAllBets()">复制全部</button>
@@ -1018,6 +1107,8 @@ function setDistScheme(key, skipRender) {
 }
 
 function pickEmptyText() {
+  if (pickMode === 'multi') return '单击前区 / 后区自由多选（前区 5~18 个、后区至少 2 个；5+2 以外即复式），再点「生成复式号码」';
+  if (pickMode === 'dantuo') return '单击前区球选拖码、双击前区球设胆码（1~4 个），后区可设 1 个胆 + 若干拖；凑够注数后点「生成胆拖号码」';
   return '设定区比后点「生成号码」，前区按' + ZONE_SCHEMES[zoneScheme].label +
     '分配，后区从 01-12 中选 2 个';
 }
@@ -1372,12 +1463,154 @@ function setZoneScheme(key, skipRender) {
 
 var pickState = {
   counts: ZONE_SCHEMES['3'].ratio.slice(),   // 前区每区出几个（合计 5）
-  sel: new Set(),             // 自选前区
+  sel: new Set(),             // 自选前区（胆拖模式下 = 拖码）
   dan: new Set(),             // 前区胆码
-  backs: new Set(),           // 自选后区
-  backDan: new Set(),         // 后区定胆
-  bets: []                    // [{fronts:[5], backs:[2]}]
+  backs: new Set(),           // 自选后区（胆拖模式下 = 后区拖码）
+  backDan: new Set(),         // 后区定胆 / 胆拖后区胆码
+  bets: [],                   // 单式：[{fronts:[5], backs:[2]}]
+  tickets: []                 // 复式 / 胆拖：投注单
 };
+
+/* ==================== 投注方式：单式 / 复式 / 胆拖 ==================== */
+var pickMode = 'single';   // 'single' 单式 | 'multi' 复式 | 'dantuo' 胆拖
+
+function sortedNumArr(src) {
+  return Array.from(src).sort(function (a, b) { return a - b; });
+}
+
+// 组合数 C(n,k)
+function combCount(n, k) {
+  if (n < 0 || k < 0 || k > n) return 0;
+  k = Math.min(k, n - k);
+  var r = 1;
+  for (var i = 1; i <= k; i++) r = r * (n - k + i) / i;
+  return Math.round(r);
+}
+
+// 读取当前选号，整理成一张复式 / 胆拖投注单（不校验）
+function dltCurrentTicket() {
+  var fdan = pickMode === 'dantuo' ? sortedNumArr(pickState.dan) : [];
+  var frontSet = new Set();
+  pickState.sel.forEach(function (n) { frontSet.add(n); });
+  pickState.dan.forEach(function (n) { frontSet.add(n); });
+  var fronts = sortedNumArr(frontSet);
+  var ftuo = fronts.filter(function (n) { return fdan.indexOf(n) === -1; });
+
+  var bdan = pickMode === 'dantuo' ? sortedNumArr(pickState.backDan) : [];
+  var backSet = new Set();
+  pickState.backs.forEach(function (n) { backSet.add(n); });
+  pickState.backDan.forEach(function (n) { backSet.add(n); });
+  var backs = sortedNumArr(backSet);
+  var btuo = backs.filter(function (n) { return bdan.indexOf(n) === -1; });
+
+  var fchoose = 5 - fdan.length;
+  var bchoose = 2 - bdan.length;
+  var bets = combCount(ftuo.length, fchoose) * combCount(btuo.length, bchoose);
+  return {
+    type: pickMode,
+    frontDan: fdan, frontTuo: ftuo, fronts: fronts, fchoose: fchoose,
+    backDan: bdan, backTuo: btuo, backs: backs, bchoose: bchoose,
+    bets: bets
+  };
+}
+
+// 校验 + 给出可读提示；返回 { ticket, err }
+function dltValidateTicket() {
+  var t = dltCurrentTicket();
+  var err = '';
+  if (pickMode === 'multi') {
+    if (t.fronts.length > 18) err = '前区复式最多选 18 个（当前 ' + t.fronts.length + ' 个）';
+    else if (t.fronts.length < 5) err = '复式至少选 5 个前区号码（建议 6 个以上）';
+    else if (t.backs.length < 2) err = '后区至少选 2 个号码';
+    else if (t.bets < 2) err = '5+2 就是单式，请多选前区或后区号码（或切回单式）';
+  } else if (pickMode === 'dantuo') {
+    if (t.frontDan.length < 1) err = '前区胆码至少 1 个（双击前区球设为胆码）';
+    else if (t.frontDan.length > 4) err = '前区胆码最多 4 个（当前 ' + t.frontDan.length + ' 个）';
+    else if (t.fronts.length > 18) err = '前区胆码 + 拖码最多 18 个（当前 ' + t.fronts.length + ' 个）';
+    else if (t.frontTuo.length < t.fchoose) err = '前区拖码不足：' + t.frontDan.length + ' 个胆码还需要至少 ' + t.fchoose + ' 个拖码（当前 ' + t.frontTuo.length + ' 个）';
+    else if (t.backDan.length > 1) err = '后区胆码最多 1 个（当前 ' + t.backDan.length + ' 个）';
+    else if (t.backTuo.length < t.bchoose) err = '后区拖码不足：至少需要 ' + t.bchoose + ' 个后区拖码（当前 ' + t.backTuo.length + ' 个）';
+  }
+  return { ticket: t, err: err };
+}
+
+function updatePickPreview() {
+  var box = document.getElementById('pickPreview');
+  if (!box) return;
+  if (pickMode === 'single') { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
+  var v = dltValidateTicket();
+  var t = v.ticket;
+  var tag = pickMode === 'multi' ? '<span class="pv-tag">复式</span>' : '<span class="pv-tag dan">胆拖</span>';
+  var html = '';
+  if (pickMode === 'multi') {
+    html += '<div>' + tag + '前区 ' + t.fronts.length + ' 个' +
+      (t.fronts.length ? '：<span class="pv-nums">' + t.fronts.map(pad).join(' ') + '</span>' : '') + '</div>';
+    html += '<div><span class="pv-tag blue">后区</span>' + t.backs.length + ' 个' +
+      (t.backs.length ? '：<span class="pv-nums pv-blue">' + t.backs.map(pad).join(' ') + '</span>' : '') + '</div>';
+  } else {
+    html += '<div>' + tag + '前区胆码 ' + t.frontDan.length + ' 个' +
+      (t.frontDan.length ? '：<span class="pv-nums pv-dan">' + t.frontDan.map(pad).join(' ') + '</span>' : '　（双击前区球设胆）') + '</div>';
+    html += '<div><span class="pv-tag">前拖</span>' + t.frontTuo.length + ' 个' +
+      (t.frontTuo.length ? '：<span class="pv-nums">' + t.frontTuo.map(pad).join(' ') + '</span>' : '　（单击前区球选拖码）') + '</div>';
+    html += '<div><span class="pv-tag dan">后胆</span>' + (t.backDan.length ? '<span class="pv-nums pv-dan">' + t.backDan.map(pad).join(' ') + '</span>' : '未选（可不设）') +
+      '　<span class="pv-tag blue">后拖</span>' + (t.backTuo.length ? '<span class="pv-nums pv-blue">' + t.backTuo.map(pad).join(' ') + '</span>' : '（单击后区球选）') + '</div>';
+  }
+  if (v.err) {
+    html += '<div class="warn">' + v.err + '</div>';
+  } else {
+    var formula = pickMode === 'dantuo'
+      ? 'C(' + t.frontTuo.length + ',' + t.fchoose + ') × C(' + t.backTuo.length + ',' + t.bchoose + ')'
+      : 'C(' + t.fronts.length + ',5) × C(' + t.backs.length + ',2)';
+    html += '<div>共 <strong>' + t.bets.toLocaleString('zh-CN') + '</strong> 注，投注金额 <strong>' + (t.bets * 2).toLocaleString('zh-CN') + '</strong> 元（' + formula + '）</div>';
+  }
+  box.innerHTML = html;
+}
+
+function syncModeUI() {
+  var row = document.getElementById('ratioRow');
+  if (row) row.style.display = pickMode === 'single' ? '' : 'none';
+  document.querySelectorAll('#betModeSeg .scheme-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-mode') === pickMode);
+  });
+  var ticketMode = pickMode !== 'single';
+  var actions = document.querySelector('.pick-actions');
+  if (actions) actions.classList.toggle('ticket-mode', ticketMode);
+  ['pickStrategy', 'pickCountWrap', 'randomOneBtn'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.style.display = ticketMode ? 'none' : '';
+  });
+  var btn = document.getElementById('generateBtn');
+  if (btn) btn.textContent = pickMode === 'multi' ? '生成复式号码' : pickMode === 'dantuo' ? '生成胆拖号码' : '生成号码';
+  var tip = document.getElementById('betModeTip');
+  if (tip) {
+    tip.textContent = pickMode === 'single'
+      ? '按区比 + 策略机选单注；单击选号、双击设胆'
+      : pickMode === 'multi'
+        ? '单击球自由多选：前区 5~18 个 + 后区 2~12 个（5+2 以外即复式）'
+        : '单击前区球 = 拖码，双击前区球 = 胆码（1~4 个）；后区可设 1 个胆 + 若干拖';
+  }
+  updatePickPreview();
+}
+
+function setPickMode(mode) {
+  if (mode !== 'single' && mode !== 'multi' && mode !== 'dantuo') return;
+  if (mode === pickMode) return;
+  // 切模式时整理选号，避免“胆 / 拖”语义串台
+  if (mode === 'multi') {
+    pickState.dan.forEach(function (n) { pickState.sel.add(n); });
+    pickState.dan.clear();
+    pickState.backDan.forEach(function (n) { pickState.backs.add(n); });
+    pickState.backDan.clear();
+  }
+  pickMode = mode;
+  try { localStorage.setItem('dltPickMode', mode); } catch (e) {}
+  syncModeUI();
+  renderPickGrid();
+  var vb = document.getElementById('verifyBox');
+  if (vb) vb.innerHTML = '';
+  renderPickResults();
+}
 
 function pickStats() {
   // 热号/冷号看最近 12 期；遗漏期数按全部已加载的期数统计
@@ -1471,12 +1704,14 @@ function renderPickGrid() {
     card.innerHTML =
       '<h4><span style="color:' + zone.color + '">' + zone.label + '</span>' +
         '<span class="range">' + pad(zone.range[0]) + '-' + pad(zone.range[1]) + '</span></h4>' +
-      '<div class="zone-count-ctrl">' +
-        '<button onclick="changeZoneCount(' + idx + ',-1)">−</button>' +
-        '<span class="count-display" id="pcount-' + idx + '">' + pickState.counts[idx] + '</span>' +
-        '<button onclick="changeZoneCount(' + idx + ',1)">+</button>' +
-        '<span style="font-size:12px;color:var(--fg-secondary);">个</span>' +
-      '</div>' +
+      (pickMode === 'single'
+        ? '<div class="zone-count-ctrl">' +
+            '<button onclick="changeZoneCount(' + idx + ',-1)">−</button>' +
+            '<span class="count-display" id="pcount-' + idx + '">' + pickState.counts[idx] + '</span>' +
+            '<button onclick="changeZoneCount(' + idx + ',1)">+</button>' +
+            '<span style="font-size:12px;color:var(--fg-secondary);">个</span>' +
+          '</div>'
+        : '') +
       '<div class="zone-balls">' + balls + '</div>' +
       zoneHintHtml(nums, stats.frontFreq, stats.frontMiss, stats.win);
     grid.appendChild(card);
@@ -1493,10 +1728,15 @@ function renderPickGrid() {
     return '<div class="' + cls + '" data-back="' + n + '" onclick="togglePickBack(' + n + ')" ondblclick="togglePickBackDan(' + n + ')" title="' + pad(n) +
       (showFreq ? ' · 近' + stats.win + ' 期出现 ' + stats.backFreq[n] + ' 次，遗漏 ' + stats.backMiss[n] + ' 期' : '') + '">' + pad(n) + '</div>';
   }).join('');
+  var backTip = pickMode === 'single'
+    ? '选 2 个即固定；选 3 个以上按权重抽 2 个；不选则全号池按权重抽。双击 = 定后区（必出）'
+    : pickMode === 'multi'
+      ? '单击选择后区号码（至少 2 个，最多 12 个）；选 3 个以上就是后区复式'
+      : '单击后区球 = 拖码，双击 = 后区胆码（最多 1 个，可不设）；后区至少凑够 2 个';
   backCard.innerHTML =
     '<h4><span style="color:' + PICK_BACK.color + '">后区（01-12 选 2 个）</span>' +
       '<span class="range">01-12</span></h4>' +
-    '<div class="blue-tip" style="font-size:12px;color:var(--fg-secondary);margin-bottom:10px;">选 2 个即固定；选 3 个以上按权重抽 2 个；不选则全号池按权重抽。双击 = 定后区（必出）</div>' +
+    '<div class="blue-tip" style="font-size:12px;color:var(--fg-secondary);margin-bottom:10px;">' + backTip + '</div>' +
     '<div class="zone-balls">' + backBalls + '</div>' +
     zoneHintHtml(rangeNums(PICK_BACK.range), stats.backFreq, stats.backMiss, stats.win);
   grid.appendChild(backCard);
@@ -1517,42 +1757,64 @@ function refreshBallState() {
 }
 
 function togglePick(n) {
-  if (pickState.dan.has(n)) { pickState.dan.delete(n); }
+  if (pickMode === 'multi') {
+    if (pickState.dan.has(n) || pickState.sel.has(n)) {
+      pickState.dan.delete(n);
+      pickState.sel.delete(n);
+    } else {
+      pickState.sel.add(n);
+    }
+  } else if (pickState.dan.has(n)) { pickState.dan.delete(n); }
   else if (pickState.sel.has(n)) { pickState.sel.delete(n); }
   else { pickState.sel.add(n); }
   refreshBallState();
+  updatePickPreview();
 }
 
 function togglePickDan(n) {
+  if (pickMode === 'multi') return;   // 复式没有胆码
   if (pickState.dan.has(n)) { pickState.dan.delete(n); }
   else {
     pickState.dan.add(n);
     pickState.sel.delete(n);
-    var zi = PICK_ZONES.findIndex(function (z) { return n >= z.range[0] && n <= z.range[1]; });
-    if (zi >= 0) {
-      var danInZone = countDanInZone(zi);
-      if (pickState.counts[zi] < danInZone) {
-        pickState.counts[zi] = danInZone;
-        syncRatioInput();
-        var el = document.getElementById('pcount-' + zi);
-        if (el) el.textContent = pickState.counts[zi];
+    if (pickMode === 'single') {
+      var zi = PICK_ZONES.findIndex(function (z) { return n >= z.range[0] && n <= z.range[1]; });
+      if (zi >= 0) {
+        var danInZone = countDanInZone(zi);
+        if (pickState.counts[zi] < danInZone) {
+          pickState.counts[zi] = danInZone;
+          syncRatioInput();
+          var el = document.getElementById('pcount-' + zi);
+          if (el) el.textContent = pickState.counts[zi];
+        }
       }
     }
   }
   refreshBallState();
+  updatePickPreview();
 }
 
 function togglePickBack(n) {
-  if (pickState.backDan.has(n)) { pickState.backDan.delete(n); }
+  if (pickMode !== 'single') {
+    if (pickState.backDan.has(n) || pickState.backs.has(n)) {
+      pickState.backDan.delete(n);
+      pickState.backs.delete(n);
+    } else {
+      pickState.backs.add(n);
+    }
+  } else if (pickState.backDan.has(n)) { pickState.backDan.delete(n); }
   else if (pickState.backs.has(n)) { pickState.backs.delete(n); }
   else { pickState.backs.add(n); }
   refreshBallState();
+  updatePickPreview();
 }
 
 function togglePickBackDan(n) {
+  if (pickMode === 'multi') return;   // 复式没有胆码
   if (pickState.backDan.has(n)) { pickState.backDan.delete(n); }
   else { pickState.backDan.add(n); pickState.backs.delete(n); }
   refreshBallState();
+  updatePickPreview();
 }
 
 function countDanInZone(zi) {
@@ -1653,6 +1915,7 @@ function pickBackPair(stats, strategy) {
 }
 
 function generatePick(oneBet) {
+  if (pickMode !== 'single') { generateTicket(); return; }
   if (drawData.length === 0) {
     alert('还没有开奖数据，先刷新一次数据再生成（不影响纯随机选号，但无法显示遗漏）');
   }
@@ -1738,6 +2001,148 @@ function scrollToPickResultOnMobile() {
   }, 80);
 }
 
+function generateTicket() {
+  var v = dltValidateTicket();
+  if (v.err) { alert(v.err); return; }
+  if (drawData.length === 0) {
+    alert('还没有开奖数据，先刷新一次数据再生成（能出票，但无法显示中奖）');
+  }
+  pickState.tickets = [v.ticket];
+  renderPickResults();
+  var vb = document.getElementById('verifyBox');
+  if (vb) vb.innerHTML = '';
+  scrollToPickResultOnMobile();
+}
+
+// 一张复式 / 胆拖单在某一期上的中奖情况（组合数公式直接算，不用逐注展开）
+function dltTicketEval(t, d) {
+  var fpool = t.frontTuo, fchoose = t.fchoose;
+  var bpool = t.backTuo, bchoose = t.bchoose;
+  var fhd = t.frontDan.filter(function (n) { return d.fronts.indexOf(n) !== -1; }).length;
+  var fph = fpool.filter(function (n) { return d.fronts.indexOf(n) !== -1; }).length;
+  var bhd = t.backDan.filter(function (n) { return d.backs.indexOf(n) !== -1; }).length;
+  var bph = bpool.filter(function (n) { return d.backs.indexOf(n) !== -1; }).length;
+  var levels = {};
+  var winBets = 0, totalPrize = 0;
+  for (var k = 0; k <= fchoose; k++) {
+    var fc = combCount(fph, k) * combCount(fpool.length - fph, fchoose - k);
+    if (!fc) continue;
+    var fh = fhd + k;
+    for (var j = 0; j <= bchoose; j++) {
+      var bc = combCount(bph, j) * combCount(bpool.length - bph, bchoose - j);
+      if (!bc) continue;
+      var bh = bhd + j;
+      var p = prizeOf(fh, bh);
+      if (!p) continue;
+      var cnt = fc * bc;
+      var lv = levels[p.level];
+      if (!lv) lv = levels[p.level] = { level: p.level, name: p.name, unit: p.money, count: 0, subtotal: 0 };
+      lv.count += cnt;
+      lv.subtotal += cnt * p.money;
+      winBets += cnt;
+      totalPrize += cnt * p.money;
+    }
+  }
+  return {
+    winBets: winBets, totalPrize: totalPrize, levels: levels,
+    frontHits: fhd + fph, backHits: bhd + bph
+  };
+}
+
+function dltTicketNumsHtml(t) {
+  var html = '';
+  if (t.type === 'dantuo') {
+    html += '<span class="lbl">前胆</span><span class="dan">' + t.frontDan.map(pad).join(',') + '</span> ' +
+      '<span class="lbl">前拖</span><span class="tuo">' + t.frontTuo.map(pad).join(',') + '</span>' +
+      '<span class="sep">+</span>' +
+      '<span class="lbl">后胆</span><span class="dan">' + (t.backDan.length ? t.backDan.map(pad).join(',') : '无') + '</span> ' +
+      '<span class="lbl">后拖</span><span class="blue">' + t.backTuo.map(pad).join(',') + '</span>';
+  } else {
+    html += '<span class="lbl">前区</span><span class="tuo">' + t.fronts.map(pad).join(',') + '</span>' +
+      '<span class="sep">+</span><span class="lbl">后区</span><span class="blue">' + t.backs.map(pad).join(',') + '</span>';
+  }
+  return html;
+}
+
+function dltTicketText(t) {
+  if (t.type === 'dantuo') {
+    return '前区 胆 ' + t.frontDan.map(pad).join(',') + ' 拖 ' + t.frontTuo.map(pad).join(',') +
+      ' + 后区 胆 ' + (t.backDan.length ? t.backDan.map(pad).join(',') : '无') + ' 拖 ' + t.backTuo.map(pad).join(',');
+  }
+  return '前区 ' + t.fronts.map(pad).join(',') + ' + 后区 ' + t.backs.map(pad).join(',');
+}
+
+function renderTicketResults() {
+  var box = document.getElementById('pickResult');
+  var sumBox = document.getElementById('pickSummary');
+  if (!box) return;
+  if (!pickState.tickets.length) {
+    box.innerHTML = '<div class="pick-empty">' + pickEmptyText() + '</div>';
+    if (sumBox) sumBox.innerHTML = '';
+    return;
+  }
+  var latest = drawData[0] || null;
+  var html = '';
+  var sumBets = 0, sumCost = 0, sumWinBets = 0, sumPrize = 0;
+  pickState.tickets.forEach(function (t, i) {
+    sumBets += t.bets;
+    sumCost += t.bets * 2;
+    var ev = latest ? dltTicketEval(t, latest) : null;
+    if (ev) { sumWinBets += ev.winBets; sumPrize += ev.totalPrize; }
+    var detailHtml = '';
+    if (ev) {
+      var keys = Object.keys(ev.levels).map(Number).sort(function (a, b) { return a - b; });
+      if (keys.length) {
+        detailHtml = '<table class="ticket-table">' +
+          '<thead><tr><th>奖级</th><th>中奖注数</th><th>单注奖金</th><th>小计</th></tr></thead><tbody>' +
+          keys.map(function (k) {
+            var lv = ev.levels[k];
+            return '<tr class="win"><td>' + lv.name + '</td><td>' + lv.count.toLocaleString('zh-CN') +
+              ' 注</td><td>' + fmtYuan(lv.unit) + '</td><td>' + fmtYuan(lv.subtotal) + '</td></tr>';
+          }).join('') +
+          '</tbody></table>' +
+          '<div class="ticket-note">一、二等奖为浮动奖金，按 500 万 / 10 万估算；其余为固定奖金。</div>';
+      } else {
+        detailHtml = '<div class="ticket-none">最新一期未中奖（命中 前区 ' + ev.frontHits + ' 个 · 后区 ' + ev.backHits + ' 个）</div>';
+      }
+    }
+    html += '<div class="ticket-card">' +
+      '<div class="ticket-head">' +
+        '<span class="ticket-type' + (t.type === 'dantuo' ? ' dantuo' : '') + '">' + (t.type === 'dantuo' ? '胆拖' : '复式') + '</span>' +
+        '<span class="ticket-bets">' + t.bets.toLocaleString('zh-CN') + ' 注 · ' + fmtYuan(t.bets * 2) + '</span>' +
+        '<span class="ops">' +
+          '<button class="btn btn-plain btn-sm" onclick="copyTicket(' + i + ')">复制</button>' +
+          '<button class="btn btn-plain btn-sm" onclick="removeTicket(' + i + ')">删除</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="ticket-nums">' + dltTicketNumsHtml(t) + '</div>' +
+      (ev ? '<div class="ticket-hit">最新期命中：前区 ' + ev.frontHits + ' 个 · 后区 ' + ev.backHits + ' 个' +
+        (ev.winBets ? ' · 中奖 <b>' + ev.winBets.toLocaleString('zh-CN') + ' 注</b> · 奖金 <b>' + fmtYuan(ev.totalPrize) + '</b>' : ' · 未中奖') + '</div>' : '') +
+      detailHtml +
+    '</div>';
+  });
+  box.innerHTML = html;
+
+  if (sumBox) {
+    sumBox.className = 'pick-summary';
+    sumBox.innerHTML = '本期共 <strong>' + sumBets.toLocaleString('zh-CN') + '</strong> 注，投注金额 <strong>' + sumCost.toLocaleString('zh-CN') + '</strong> 元' +
+      (latest ? '；最新一期 <strong>' + latest.period + '</strong> 开奖号码：前区 ' + latest.fronts.map(pad).join(', ') + ' + 后区 ' + latest.backs.map(pad).join(', ') : '') +
+      (latest ? '<br>按最新一期开奖计算：中奖 <strong>' + sumWinBets.toLocaleString('zh-CN') + '</strong> 注，奖金合计 <strong>' + fmtYuan(sumPrize) + '</strong>' +
+        '（盈亏 ' + (sumPrize - sumCost >= 0 ? '+' : '-') + fmtYuan(Math.abs(sumPrize - sumCost)) + '）' : '');
+  }
+}
+
+function copyTicket(i) {
+  var t = pickState.tickets[i];
+  if (!t) return;
+  copyText(dltTicketText(t), (t.type === 'dantuo' ? '胆拖' : '复式') + '号码已复制');
+}
+
+function removeTicket(i) {
+  pickState.tickets.splice(i, 1);
+  renderPickResults();
+}
+
 function frontZoneRatio(fronts) {
   return PICK_ZONES.map(function (z) {
     return fronts.filter(function (n) { return n >= z.range[0] && n <= z.range[1]; }).length;
@@ -1773,6 +2178,7 @@ function renderPickResults() {
   var box = document.getElementById('pickResult');
   var sumBox = document.getElementById('pickSummary');
   if (!box) return;
+  if (pickMode !== 'single') { renderTicketResults(); return; }
   if (!pickState.bets.length) {
     box.innerHTML = '<div class="pick-empty">' + pickEmptyText() + '</div>';
     if (sumBox) sumBox.innerHTML = '';
@@ -1830,6 +2236,14 @@ function copyOneBet(i) {
 }
 
 function copyAllBets() {
+  if (pickMode !== 'single') {
+    if (!pickState.tickets.length) { toast('还没有生成号码'); return; }
+    var txt = pickState.tickets.map(function (t) {
+      return (t.type === 'dantuo' ? '胆拖 ' : '复式 ') + dltTicketText(t);
+    }).join('\n');
+    copyText(txt, '已复制 ' + pickState.tickets.length + ' 张投注单');
+    return;
+  }
   if (!pickState.bets.length) { toast('还没有生成号码'); return; }
   var text = pickState.bets.map(betText).join('\n');
   copyText(text, '已复制 ' + pickState.bets.length + ' 注号码');
@@ -1911,13 +2325,15 @@ function clearSelection() {
   pickState.backs.clear();
   pickState.backDan.clear();
   renderPickGrid();
+  updatePickPreview();
   toast('已清空选号');
 }
 
 // 清空号码：只清掉生成结果（含汇总与验算），球上的选号状态保留
 function clearBets() {
-  if (!pickState.bets.length) { toast('还没有生成号码'); return; }
+  if (!pickState.bets.length && !pickState.tickets.length) { toast('还没有生成号码'); return; }
   pickState.bets = [];
+  pickState.tickets = [];
   renderPickResults();
   document.getElementById('pickSummary').innerHTML = '';
   document.getElementById('verifyBox').innerHTML = '';
@@ -1925,6 +2341,20 @@ function clearBets() {
 }
 
 function downloadPick() {
+  if (pickMode !== 'single') {
+    if (!pickState.tickets.length) { alert('还没有生成号码'); return; }
+    var tlines = ['大乐透' + (pickMode === 'multi' ? '复式' : '胆拖') + '选号 ' + new Date().toLocaleString()];
+    pickState.tickets.forEach(function (t, i) {
+      tlines.push((i + 1) + '. [' + (t.type === 'dantuo' ? '胆拖' : '复式') + ' ' + t.bets + ' 注 ' + (t.bets * 2) + ' 元] ' + dltTicketText(t));
+    });
+    var tblob = new Blob([tlines.join('\n')], { type: 'text/plain;charset=utf-8' });
+    var ta = document.createElement('a');
+    ta.download = '大乐透选号.txt';
+    ta.href = URL.createObjectURL(tblob);
+    ta.click();
+    URL.revokeObjectURL(ta.href);
+    return;
+  }
   if (!pickState.bets.length) { alert('还没有生成号码'); return; }
   var lines = ['大乐透选号 ' + new Date().toLocaleString()];
   pickState.bets.forEach(function (b, i) {
@@ -1939,6 +2369,7 @@ function downloadPick() {
 }
 
 function verifyPick() {
+  if (pickMode !== 'single') { verifyTickets(); return; }
   if (!pickState.bets.length) { alert('请先生成号码'); return; }
   if (drawData.length === 0) { alert('还没有开奖数据，无法验算'); return; }
 
@@ -2010,6 +2441,77 @@ function verifyPick() {
   }
 }
 
+function verifyTickets() {
+  if (!pickState.tickets.length) { alert('请先生成号码'); return; }
+  if (drawData.length === 0) { alert('还没有开奖数据，无法验算'); return; }
+
+  var periods = Math.min(30, drawData.length);
+  var totalBets = pickState.tickets.reduce(function (s, t) { return s + t.bets; }, 0);
+  var cost = totalBets * periods * 2;
+  var totalPrize = 0;
+  var winTickets = 0;
+  var levelCount = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 };
+  var detail = [];
+
+  pickState.tickets.forEach(function (t) {
+    var prize = 0;
+    var hits = [];
+    for (var i = 0; i < periods; i++) {
+      var d = drawData[i];
+      var ev = dltTicketEval(t, d);
+      if (ev.winBets > 0) {
+        prize += ev.totalPrize;
+        hits.push(d.period + ' 中 ' + ev.winBets + ' 注 ' + ev.totalPrize.toFixed(0) + ' 元');
+        Object.keys(ev.levels).forEach(function (k) { levelCount[k] += ev.levels[k].count; });
+      }
+    }
+    if (prize > 0) winTickets++;
+    totalPrize += prize;
+    detail.push({ t: t, prize: prize, hits: hits });
+  });
+
+  var diff = totalPrize - cost;
+  var levelNames = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+  var html =
+    '<details class="verify-box">' +
+      '<summary>' +
+        '<span class="v-title">近 ' + periods + ' 期验算</span>' +
+        '<span class="v-inline">投入 ' + cost.toLocaleString('zh-CN') + ' · 中奖 ' + totalPrize.toFixed(0) +
+          ' · 盈亏 <b class="' + (diff >= 0 ? 'pos' : 'neg') + '">' + (diff >= 0 ? '+' : '') + diff.toFixed(0) + '</b> 元' +
+          ' · 中奖 <b>' + winTickets + '/' + pickState.tickets.length + '</b> 张</span>' +
+        '<span class="v-hint"></span>' +
+      '</summary>' +
+      '<div class="v-body">' +
+        '<div class="v-stats">' +
+          [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) {
+            return '<span class="v-lv">' + levelNames[n - 1] + '等奖 <em>' + levelCount[n] + '</em></span>';
+          }).join('') +
+        '</div>' +
+        detail.map(function (d, i) {
+          return '<div class="v-row">' +
+            '<span class="v-idx">' + (i + 1) + '</span>' +
+            '<span class="ticket-nums" style="font-size:13px;">' + dltTicketNumsHtml(d.t) + '</span>' +
+            '<span class="v-prize' + (d.prize > 0 ? ' win' : '') + '">' +
+              (d.prize > 0 ? '中 ' + d.prize.toFixed(0) + ' 元' : '未中奖') +
+            '</span>' +
+            (d.hits.length ? '<div class="v-hits">' + d.hits.join('，') + '</div>' : '') +
+          '</div>';
+        }).join('') +
+        '<div class="verify-empty">一、二等奖为浮动奖金，此处按 500 万 / 10 万估算；其余为官方固定奖金。</div>' +
+      '</div>' +
+    '</details>';
+
+  document.getElementById('verifyBox').innerHTML = html;
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    setTimeout(function () {
+      var el = document.querySelector('.verify-box');
+      if (!el) return;
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 60, behavior: 'smooth' });
+    }, 60);
+  }
+}
+
 function updatePickStatus() {
   var el = document.getElementById('pickStatus');
   if (!el) return;
@@ -2024,16 +2526,21 @@ function updatePickStatus() {
 }
 
 /* ==================== 初始化 ==================== */
-var savedScheme = '3', savedDistScheme = '3';
+var savedScheme = '3', savedDistScheme = '3', savedMode = 'single';
 try {
   savedScheme = localStorage.getItem('dltZoneScheme') || '3';
   savedDistScheme = localStorage.getItem('dltDistZone') || '3';
+  savedMode = localStorage.getItem('dltPickMode') || 'single';
 } catch (e) {}
+if (savedMode !== 'single' && savedMode !== 'multi' && savedMode !== 'dantuo') savedMode = 'single';
+pickMode = savedMode;
 setDistScheme(ZONE_SCHEMES[savedDistScheme] ? savedDistScheme : '3', true);
 setZoneScheme(ZONE_SCHEMES[savedScheme] ? savedScheme : '3', true);
 renderRatioChips();
 syncRatioInput();
 renderPickGrid();
+syncModeUI();
+renderPickResults();
 updatePickStatus();
 fetchData().catch(function () { /* 状态已在 fetchData 内提示 */ });
 </script>
